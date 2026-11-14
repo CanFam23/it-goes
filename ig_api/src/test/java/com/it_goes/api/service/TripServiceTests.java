@@ -255,6 +255,8 @@ public class TripServiceTests {
 
         final User u2 = new User("alice", "a@a.com","h","a","b", null);
         final User u3 = new User("bob", "b@b.com","h","c","d", null);
+        ReflectionTestUtils.setField(u2, "id", 2L);
+        ReflectionTestUtils.setField(u3, "id", 3L);
 
         trip.addUser(u2);
         trip.addUser(u3);
@@ -275,6 +277,7 @@ public class TripServiceTests {
         assertThat(dto.peopleInvolved()).containsExactlyInAnyOrder("alice", "bob");
         assertThat(dto.authorName()).isEqualTo("john doe");
         assertThat(dto.companionNames()).containsExactlyInAnyOrder("a b", "c d");
+        assertThat(dto.participantIds()).containsExactly(2L, 3L);
 
         assertThat(dto.route()).isSameAs(route);
         assertThat(dto.imageURL()).isEqualTo(ImageService.buildImageUrl("covers/trip.jpg"));
