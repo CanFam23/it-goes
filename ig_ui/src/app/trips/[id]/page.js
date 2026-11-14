@@ -5,6 +5,8 @@ import { CalendarDays, MapPin } from "lucide-react";
 import Map from "@/components/Map";
 import ErrorMessage from "@/components/ErrorMessage";
 import TripBody from "@/components/TripBody";
+import TripAuthorControls from "@/components/TripAuthorControls";
+import {getCurrentUser} from "@/lib/auth";
 import { getTrip, tripRouteCollection } from "@/lib/getTrip.mjs";
 import { PublicNotFoundError } from "@/lib/publicApi.mjs";
 
@@ -25,6 +27,7 @@ export default async function TripDetail({ params }) {
     month: "long", day: "numeric", year: "numeric",
   });
   const companions = trip.companionNames ?? [];
+  const user = await getCurrentUser();
 
   return (
     <article className="w-full max-w-5xl mx-auto bg-background p-5 md:p-10 shadow-lg">
@@ -61,6 +64,8 @@ export default async function TripDetail({ params }) {
           </div>
         </div>
       </header>
+
+      {user?.username === trip.authorUsername && <TripAuthorControls id={trip.id} />}
 
       {trip.imageURL && (
         <Image src={trip.imageURL} alt={`${trip.title} cover image`}

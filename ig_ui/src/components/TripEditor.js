@@ -1,6 +1,7 @@
 "use client";
 
-import {LexicalComposer} from "@lexical/react/LexicalComposer";
+import {useState} from "react";
+import {LexicalExtensionComposer} from "@lexical/react/LexicalExtensionComposer";
 import {RichTextPlugin} from "@lexical/react/LexicalRichTextPlugin";
 import {ContentEditable} from "@lexical/react/LexicalContentEditable";
 import {HistoryPlugin} from "@lexical/react/LexicalHistoryPlugin";
@@ -12,7 +13,7 @@ import {useLexicalComposerContext} from "@lexical/react/LexicalComposerContext";
 import {HeadingNode, QuoteNode, $createHeadingNode, $createQuoteNode} from "@lexical/rich-text";
 import {ListNode, ListItemNode, INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND} from "@lexical/list";
 import {LinkNode, $toggleLink} from "@lexical/link";
-import {$createParagraphNode, $getSelection, $isRangeSelection, $setSelection, FORMAT_TEXT_COMMAND} from "lexical";
+import {$createParagraphNode, $getSelection, $isRangeSelection, $setSelection, FORMAT_TEXT_COMMAND, defineExtension} from "lexical";
 import {$setBlocksType} from "@lexical/selection";
 import {Pilcrow, Heading2, Heading3, Quote, Bold, Italic, List, ListOrdered, Link2} from "lucide-react";
 
@@ -65,8 +66,12 @@ function Toolbar() {
   </div>;
 }
 
-export default function TripEditor({onChange}) {
-  return <LexicalComposer initialConfig={{namespace: "TripEditor", nodes, theme, onError: (error) => {throw error;}}}>
+export default function TripEditor({onChange, initialBody}) {
+  const [extension] = useState(() => defineExtension({name: "TripEditor", namespace: "TripEditor",
+    nodes: () => nodes, theme,
+    ...(initialBody ? {$initialEditorState: JSON.stringify(initialBody)} : {}),
+  }));
+  return <LexicalExtensionComposer extension={extension} contentEditable={null}>
     <div className="rounded-lg border-2 border-black bg-white transition-colors hover:border-border-btn focus-within:border-border-btn focus-within:ring-2 focus-within:ring-border-btn/30">
       <Toolbar />
       <div className="group relative min-h-48 p-3">
@@ -79,5 +84,5 @@ export default function TripEditor({onChange}) {
       <LinkPlugin />
       <OnChangePlugin onChange={(state) => onChange(state.toJSON())} />
     </div>
-  </LexicalComposer>;
+  </LexicalExtensionComposer>;
 }

@@ -13,7 +13,7 @@ export async function requestJson(url, options, fetcher = fetch) {
   if (!response.ok && response.status >= 500) {
     throw new Error(SERVER_UNAVAILABLE);
   }
-  if (!response.ok && (response.status === 401 || response.status === 403)) {
+  if (!response.ok && response.status === 401) {
     throw new Error(SIGN_IN_REQUIRED);
   }
   if (!response.headers.get("content-type")?.includes("application/json")) {
