@@ -3,9 +3,12 @@ package com.it_goes.api.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.it_goes.api.dto.TripDto;
 import com.it_goes.api.dto.CreateTripRequest;
+import com.it_goes.api.dto.UpdateTripRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
@@ -41,6 +44,18 @@ public class TripController {
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/trips/{id}").buildAndExpand(trip.id()).toUri();
         return ResponseEntity.created(location).body(trip);
+    }
+
+    @PatchMapping("trips/{id}")
+    public ResponseEntity<TripDto> updateTrip(Authentication authentication, @PathVariable long id,
+                                               @Valid @RequestBody UpdateTripRequest request) {
+        return ResponseEntity.ok(tripService.updateTrip(authentication.getName(), id, request));
+    }
+
+    @DeleteMapping("trips/{id}")
+    public ResponseEntity<Void> deleteTrip(Authentication authentication, @PathVariable long id) {
+        tripService.deleteTrip(authentication.getName(), id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("getTrips")

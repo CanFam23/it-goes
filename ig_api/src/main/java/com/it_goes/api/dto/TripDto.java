@@ -9,12 +9,21 @@ public record TripDto(Long id, String title, String desc,
                       String locationName, String stateCountry, 
                       LocalDate dateOfTrip, LocalDate datePosted, LocalDate dateUpdated,
                       String authorUsername, String[] peopleInvolved, JsonNode route, double[] location,
-                      String imageURL, String authorName, String[] companionNames, JsonNode body) {
+                      String imageURL, String authorName, String[] companionNames, JsonNode body,
+                      Long locationId, Long[] participantIds) {
     public TripDto(Long id, String title, String desc, String locationName, String stateCountry,
                    LocalDate dateOfTrip, LocalDate datePosted, LocalDate dateUpdated,
                    String authorUsername, String[] peopleInvolved, JsonNode route, double[] location,
                    String imageURL, String authorName, String[] companionNames) {
         this(id, title, desc, locationName, stateCountry, dateOfTrip, datePosted, dateUpdated,
-                authorUsername, peopleInvolved, route, location, imageURL, authorName, companionNames, null);
+                authorUsername, peopleInvolved, route, location, imageURL, authorName, companionNames, null, null, null);
+    }
+
+    public TripDto(Long id, String title, String desc, String locationName, String stateCountry,
+                   LocalDate dateOfTrip, LocalDate datePosted, LocalDate dateUpdated,
+                   String authorUsername, String[] peopleInvolved, JsonNode route, double[] location,
+                   String imageURL, String authorName, String[] companionNames, JsonNode body) {
+        this(id, title, desc, locationName, stateCountry, dateOfTrip, datePosted, dateUpdated,
+                authorUsername, peopleInvolved, route, location, imageURL, authorName, companionNames, body, null, null);
     }
 }

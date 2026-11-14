@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.it_goes.api.dto.TripDto;
 import com.it_goes.api.dto.CreateTripRequest;
+import com.it_goes.api.dto.UpdateTripRequest;
 import com.it_goes.api.dto.TripSummaryDto;
 import com.it_goes.api.jpa.model.Trip;
 import com.it_goes.api.jpa.model.User;
@@ -99,6 +100,70 @@ public class TripServiceImpl implements TripService{
         if (route != null) trip.setRoute(route);
         Trip saved = tripRepo.saveAndFlush(trip);
         return TripService.toTripDto(saved, request.route());
+    }
+
+    @Override
+    @Transactional
+    public TripDto updateTrip(String username, Long tripId, UpdateTripRequest request) {
+        Trip trip = findAuthorTrip(username, tripId);
+        String title = request.title().strip();
+        if (title.isEmpty() || title.length() > 255 || request.dateOfTrip().isAfter(LocalDate.now())) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Enter a title and past or current date.");
+        }
+        if ((request.locationId() == null) == (request.newLocation() == null)
+                || request.locationId() != null && request.locationId() < 1) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose an existing location or add a new one.");
+        }
+        if (request.removeRoute() && request.route() != null && !request.route().isNull()) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose a route or remove the existing route.");
+        }
+        String description = TripBody.validateAndSummarize(request.body());
+        Location location = request.newLocation() == null
+                ? locationRepo.findById(request.locationId())
+                    .orElseThrow(() -> new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose an existing location."))
+                : locationService.create(request.newLocation().name(), request.newLocation().country(),
+                    request.newLocation().state());
+        List<Long> participantIds = request.participantIds() == null ? List.of() : request.participantIds();
+        if (participantIds.size() > 100 || participantIds.stream().anyMatch(id -> id == null || id < 1)
+                || new HashSet<>(participantIds).size() != participantIds.size()
+                || participantIds.contains(trip.getAuthor().getId())) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose valid participants other than yourself.");
+        }
+        List<User> participants = userRepo.findAllById(participantIds);
+        if (participants.size() != participantIds.size()) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "One or more participants were not found.");
+        }
+        int seasonYear = request.dateOfTrip().getMonthValue() >= 10
+                ? request.dateOfTrip().getYear() : request.dateOfTrip().getYear() - 1;
+        Season season = seasonRepo.findByStartYear(seasonYear).orElseGet(() -> seasonRepo.save(new Season(seasonYear)));
+        trip.setTitle(title);
+        trip.setDescription(description);
+        trip.setBodyJson(request.body());
+        trip.setDateOfTrip(request.dateOfTrip());
+        trip.setLocation(location);
+        trip.setSeason(season);
+        for (User previous : List.copyOf(trip.getUsers())) trip.removeUser(previous);
+        participants.forEach(trip::addUser);
+        if (request.removeRoute()) trip.setRoute(null);
+        else if (request.route() != null && !request.route().isNull()) trip.setRoute(parseRoute(request.route()));
+        tripRepo.saveAndFlush(trip);
+        return getTrip(tripId);
+    }
+
+    @Override
+    @Transactional
+    public void deleteTrip(String username, Long tripId) {
+        tripRepo.delete(findAuthorTrip(username, tripId));
+    }
+
+    private Trip findAuthorTrip(String username, Long tripId) {
+        if (tripId == null || tripId <= 0) throw new IllegalArgumentException("Trip id must be greater than zero");
+        Trip trip = tripRepo.findById(tripId)
+                .orElseThrow(() -> new NotFoundException("Trip with ID #" + tripId + " not found"));
+        if (trip.getAuthor() == null || !trip.getAuthor().getUsername().equals(username)) {
+            throw new AccountRequestException(HttpStatus.FORBIDDEN, "Only the trip author can change this trip.");
+        }
+        return trip;
     }
 
     private LineString parseRoute(JsonNode route) {

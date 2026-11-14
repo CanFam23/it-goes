@@ -3,6 +3,7 @@ package com.it_goes.api.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.it_goes.api.dto.TripDto;
 import com.it_goes.api.dto.CreateTripRequest;
+import com.it_goes.api.dto.UpdateTripRequest;
 import com.it_goes.api.dto.TripSummaryDto;
 import com.it_goes.api.jpa.model.Trip;
 import com.it_goes.api.jpa.model.User;
@@ -60,7 +61,8 @@ public interface TripService {
                         .filter(user -> !user.getUsername().equals(trip.getAuthor().getUsername()))
                         .map(user -> user.getFirstName() + " " + user.getLastName())
                         .sorted()
-                        .toArray(String[]::new), trip.getBodyJson());
+                        .toArray(String[]::new), trip.getBodyJson(), trip.getLocation().getId(),
+                trip.getUsers().stream().map(User::getId).sorted().toArray(Long[]::new));
     }
 
     /**
@@ -110,6 +112,10 @@ public interface TripService {
     TripDto getTrip(Long tripId);
 
     TripDto createTrip(String username, CreateTripRequest request);
+
+    TripDto updateTrip(String username, Long tripId, UpdateTripRequest request);
+
+    void deleteTrip(String username, Long tripId);
 
     /**
      * Gets summaries of recent trips, should be able to query between {@link #MIN_NUM_TRIPS} and {@link #MIN_NUM_TRIPS} of trips.
