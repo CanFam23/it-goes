@@ -76,6 +76,15 @@ paths:
                   type: object
                   nullable: true
                   description: Optional GeoJSON LineString with longitude, latitude pairs
+                coverImageId:
+                  type: integer
+                  format: int64
+                  nullable: true
+                  description: ID returned by image upload completion; must appear in images
+                images:
+                  type: array
+                  description: Completed uploads owned by the author; body image nodes refer to these IDs
+                  items: { $ref: '#/components/schemas/TripImageSelection' }
       responses:
         '201':
           description: Created trip detail; Location header points to /api/trips/{id}
@@ -111,6 +120,69 @@ paths:
               schema: { $ref: '#/components/schemas/Trip' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /images/upload-intents:
+    post:
+      summary: Begin a direct S3 image upload
+      description: Requires the authentication cookie and an allowed Origin header. Upload expires after 10 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentType, size]
+              properties:
+                filename: { type: string, example: snow.jpg }
+                contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                size: { type: integer, minimum: 1, maximum: 50000000 }
+      responses:
+        '200':
+          description: PUT file bytes to uploadUrl with the returned content type and immutable cache header
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, format: int64 }
+                  uploadUrl: { type: string, format: uri }
+                  contentType: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+  /images/{id}/complete:
+    post:
+      summary: Verify an uploaded object and create its image record
+      description: Requires the upload owner and an allowed Origin header. The id is the upload intent ID.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Completed image metadata; use this image ID in the trip request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripImage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+        '403': { description: Image belongs to another user }
+  /trips/{id}/images:
+    get:
+      summary: List a trip's public photos and captions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Photos attached to the trip
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TripImage' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /trips/routes:
     get:
       summary: Get routes as GeoJSON
@@ -142,6 +214,19 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    TripImageSelection:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        caption: { type: string, maxLength: 500, example: Looking toward the summit }
+    TripImage:
+      type: object
+      required: [id, url]
+      properties:
+        id: { type: integer, format: int64 }
+        url: { type: string, format: uri }
+        caption: { type: string }
     Error:
       type: object
       required: [message]
