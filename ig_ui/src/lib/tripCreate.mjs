@@ -1,13 +1,14 @@
 import {requestJson} from "./requestJson.mjs";
 
-export async function createTrip({title, dateOfTrip, locationId, newLocation = null, participantIds = [], body, route = null},
+export async function createTrip({title, dateOfTrip, locationId, newLocation = null, participantIds = [], body, route = null,
+  coverImageId, images},
   fetcher = fetch) {
   return requestJson("/api/trips", {
     method: "POST", credentials: "include", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({title, dateOfTrip, locationId: newLocation ? null : Number(locationId),
       newLocation: newLocation ? {name: newLocation.name, country: newLocation.country,
         state: newLocation.country === "US" ? newLocation.state : null} : null,
-      participantIds, body, route}),
+      participantIds, body, route, ...(images === undefined ? {} : {coverImageId, images})}),
   }, fetcher);
 }
 

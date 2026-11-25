@@ -18,6 +18,20 @@ test("trip creation sends Lexical JSON and returns the new id", async () => {
     newLocation: null, participantIds: [3], body, route: null});
 });
 
+test("trip creation includes cover, inline photo, and captions", async () => {
+  let sent;
+  const body = {root: {type: "root", children: [{type: "image", imageId: 12, version: 1}]}};
+  await createTrip({title: "Snow", dateOfTrip: "2025-01-10", locationId: "2", body,
+    coverImageId: 11, images: [{id: 11, caption: "Summit"}, {id: 12, caption: "Trees"}]},
+  async (_url, options) => {
+    sent = JSON.parse(options.body);
+    return new Response(JSON.stringify({id: 7}), {status: 201, headers: {"content-type": "application/json"}});
+  });
+  assert.equal(sent.coverImageId, 11);
+  assert.deepEqual(sent.images, [{id: 11, caption: "Summit"}, {id: 12, caption: "Trees"}]);
+  assert.equal(sent.body.root.children[0].imageId, 12);
+});
+
 test("trip creation preserves validation messages from the API", async () => {
   await assert.rejects(createTrip({title: "", dateOfTrip: "2025-01-10", locationId: 2,
     body: {root: {type: "root", children: []}}},

@@ -9,8 +9,8 @@ module.exports = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'it-goes.s3.us-east-2.amazonaws.com',
-        pathname: '/**', // allow all paths under bucket
+        hostname: 'd1dzvxab0ym7or.cloudfront.net',
+        pathname: '/**',
       },
     ],
   },

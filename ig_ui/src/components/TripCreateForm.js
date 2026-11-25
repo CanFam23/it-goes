@@ -7,11 +7,13 @@ import {requestJson} from "@/lib/requestJson.mjs";
 import {createTrip, parseGpx} from "@/lib/tripCreate.mjs";
 import {editableBody, updateTrip} from "@/lib/tripEdit.mjs";
 import TripEditor from "@/components/TripEditor";
+import {uploadTripImage} from "@/lib/tripImages.mjs";
+import Image from "next/image";
 
 const fieldClass = "rounded border-2 border-black bg-white p-2 transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30";
 const selectClass = "w-full appearance-none rounded-lg border-2 border-black bg-white px-3 py-2 pr-10 transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30 disabled:opacity-50";
 
-export default function TripCreateForm({initialTrip = null}) {
+export default function TripCreateForm({initialTrip = null, initialImages = []}) {
   const router = useRouter();
   const editing = initialTrip !== null;
   const [title, setTitle] = useState(initialTrip?.title || "");
@@ -31,6 +33,41 @@ export default function TripCreateForm({initialTrip = null}) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [images, setImages] = useState(initialImages);
+  const [coverImageId, setCoverImageId] = useState(initialImages.find((image) => image.url === initialTrip?.imageURL)?.id ?? null);
+  const [imageTouched, setImageTouched] = useState(false);
+
+  async function addImages(event) {
+    const files = [...(event.target.files || [])];
+    event.target.value = "";
+    if (!files.length) return;
+    setUploading(true);
+    setError("");
+    try {
+      for (const file of files) {
+        const image = await uploadTripImage(file);
+        setImages((current) => [...current, image]);
+        setCoverImageId((current) => current ?? image.id);
+        setImageTouched(true);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function changeCaption(id, caption) {
+    setImages((current) => current.map((image) => image.id === id ? {...image, caption} : image));
+    setImageTouched(true);
+  }
+
+  function removeImage(id) {
+    setImages((current) => current.filter((image) => image.id !== id));
+    setCoverImageId((current) => current === id ? null : current);
+    setImageTouched(true);
+  }
 
   async function loadOptions() {
     setLoading(true);
@@ -75,11 +112,16 @@ export default function TripCreateForm({initialTrip = null}) {
 
   async function submit(event) {
     event.preventDefault();
+    if (uploading) return;
     setBusy(true);
     setError("");
     try {
       const fields = {title, dateOfTrip, locationId,
         newLocation: newLocation ? locationDraft : null, participantIds, body, route};
+      if (imageTouched || !editing) {
+        fields.coverImageId = coverImageId;
+        fields.images = images.map(({id, caption}) => ({id, caption: caption || ""}));
+      }
       const trip = editing
         ? await updateTrip(initialTrip.id, {...fields, removeRoute})
         : await createTrip(fields);
@@ -96,7 +138,6 @@ export default function TripCreateForm({initialTrip = null}) {
   }
 
   return <div className="mx-auto w-full max-w-4xl bg-background p-5 shadow-lg">
-    <p className="mb-5 rounded border border-black bg-white p-3">Photos can be added in a later update.{!initialTrip?.imageURL && " This trip will show a placeholder cover."}</p>
     {loading ? <p>Loading trip form...</p> : locations === null || locationOptions === null || people === null ?
       <button type="button" className="btn" onClick={loadOptions}>Retry loading form</button> :
       <form onSubmit={submit} className="flex flex-col gap-5">
@@ -163,8 +204,27 @@ export default function TripCreateForm({initialTrip = null}) {
         }} className="accent-border-btn" /> Remove existing route
       </label>}
       {editing && initialTrip.route && !removeRoute && !route && <p>Current route will be kept.</p>}
-      <div><p className="mb-1">Trip story</p><TripEditor onChange={setBody} initialBody={initialTrip ? editableBody(initialTrip) : null} /></div>
-      <button type="submit" disabled={busy} className="btn self-start disabled:opacity-50">{busy ? "Saving..." : editing ? "Save trip" : "Publish trip"}</button>
+      <div className="rounded border-2 border-black bg-white p-4">
+        <label className={`block font-bold ${uploading || busy ? "cursor-not-allowed" : "cursor-pointer"}`}>Trip photos
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addImages}
+            disabled={uploading || busy} className="mt-2 block w-full cursor-pointer file:cursor-pointer disabled:cursor-not-allowed disabled:file:cursor-not-allowed" />
+        </label>
+        <p className="mt-1 text-sm">JPEG, PNG, or WebP; up to 50 MB per photo. Upload photos before inserting them in the story.</p>
+        {uploading && <p role="status" className="mt-2">Uploading photo...</p>}
+        {images.map((image) => <div key={image.id} className="mt-4 flex flex-wrap gap-3 border-t pt-4">
+          <Image src={image.url} width={128} height={96} alt={image.caption || "Selected trip photo"} className="h-24 w-32 rounded object-cover hover:outline-4 hover:outline-border-btn" />
+          <div className="flex min-w-48 flex-1 flex-col gap-2">
+            <label>Caption<input maxLength={500} value={image.caption || ""}
+              onChange={(event) => changeCaption(image.id, event.target.value)} className={`${fieldClass} ml-2`} /></label>
+            <label><input type="radio" name="coverImage" checked={coverImageId === image.id}
+              onChange={() => {setCoverImageId(image.id); setImageTouched(true);}} /> Use as cover</label>
+            <button type="button" onClick={() => removeImage(image.id)} className="self-start underline">Remove photo</button>
+          </div>
+        </div>)}
+      </div>
+      <div><p className="mb-1">Trip story</p><TripEditor onChange={setBody} images={images}
+        initialBody={initialTrip ? editableBody(initialTrip) : null} /></div>
+      <button type="submit" disabled={busy || uploading} className="btn self-start disabled:opacity-50">{busy ? "Saving..." : editing ? "Save trip" : "Publish trip"}</button>
     </form>}
     {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
   </div>;

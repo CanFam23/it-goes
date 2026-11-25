@@ -9,14 +9,21 @@ import TripAuthorControls from "@/components/TripAuthorControls";
 import {getCurrentUser} from "@/lib/auth";
 import { getTrip, tripRouteCollection } from "@/lib/getTrip.mjs";
 import { PublicNotFoundError } from "@/lib/publicApi.mjs";
+import { getPublicJson } from "@/lib/publicApi.mjs";
+
+function inlinePhotoIds(node, result = new Set()) {
+  if (node?.type === "image") result.add(node.imageId);
+  for (const child of node?.children || []) inlinePhotoIds(child, result);
+  return result;
+}
 
 export default async function TripDetail({ params }) {
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id)) notFound();
 
-  let trip;
+  let trip, images;
   try {
-    trip = await getTrip(id);
+    [trip, images] = await Promise.all([getTrip(id), getPublicJson(`trips/${id}/images`)]);
   } catch (error) {
     if (error instanceof PublicNotFoundError) notFound();
     return <ErrorMessage message="Unable to load this trip. Please try again shortly." />;
@@ -28,6 +35,9 @@ export default async function TripDetail({ params }) {
   });
   const companions = trip.companionNames ?? [];
   const user = await getCurrentUser();
+  const cover = images.find((image) => image.url === trip.imageURL);
+  const inlineIds = inlinePhotoIds(trip.body?.root);
+  const extraPhotos = images.filter((image) => image.id !== cover?.id && !inlineIds.has(image.id));
 
   return (
     <article className="w-full max-w-5xl mx-auto bg-background p-5 md:p-10 shadow-lg">
@@ -67,10 +77,11 @@ export default async function TripDetail({ params }) {
 
       {user?.username === trip.authorUsername && <TripAuthorControls id={trip.id} />}
 
-      {trip.imageURL && (
-        <Image src={trip.imageURL} alt={`${trip.title} cover image`}
-          width={1200} height={600} className="w-full h-auto my-7 rounded-lg" />
-      )}
+      {trip.imageURL && <figure className="my-7">
+        <Image src={trip.imageURL} alt={cover?.caption || `${trip.title} cover image`}
+          width={1200} height={600} className="w-full h-auto rounded-lg hover:outline-4 hover:outline-border-btn" />
+        {cover?.caption && <figcaption className="mt-2 text-center text-sm text-gray-600">{cover.caption}</figcaption>}
+      </figure>}
       {!trip.imageURL && <div className="my-7 flex h-48 items-center justify-center rounded-lg bg-amber-100 text-center font-bold text-amber-900">Trip photos coming later</div>}
 
       {route ? (
@@ -82,7 +93,13 @@ export default async function TripDetail({ params }) {
         <p className="my-7">No route available for this trip.</p>
       )}
 
-      <TripBody body={trip.body} description={trip.desc} />
+      <TripBody body={trip.body} description={trip.desc} images={images} />
+      {extraPhotos.length > 0 &&
+        <section aria-label="Trip photos" className="my-7"><h2 className="mb-4 text-2xl font-bold">More photos</h2>
+          <div className="grid gap-5 sm:grid-cols-2">{extraPhotos.map((image) =>
+            <figure key={image.id}><Image src={image.url} alt={image.caption || "Trip photo"} width={800} height={600}
+              className="w-full rounded-lg hover:outline-4 hover:outline-border-btn" />{image.caption && <figcaption className="mt-2 text-center text-sm">{image.caption}</figcaption>}</figure>)}</div>
+        </section>}
     </article>
   );
 }
