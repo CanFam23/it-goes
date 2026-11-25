@@ -12,10 +12,15 @@ import java.util.List;
 
 public record CreateTripRequest(@NotBlank String title, @NotNull LocalDate dateOfTrip,
                                 Long locationId, @Valid NewLocation newLocation, List<Long> participantIds,
-                                @NotNull JsonNode body, JsonNode route) {
+                                @NotNull JsonNode body, JsonNode route,
+                                Long coverImageId, List<TripImageSelection> images) {
+    public CreateTripRequest(String title, LocalDate dateOfTrip, Long locationId,
+                             NewLocation newLocation, List<Long> participantIds, JsonNode body, JsonNode route) {
+        this(title, dateOfTrip, locationId, newLocation, participantIds, body, route, null, null);
+    }
     public CreateTripRequest(String title, LocalDate dateOfTrip, Long locationId, List<Long> participantIds,
                              JsonNode body, JsonNode route) {
-        this(title, dateOfTrip, locationId, null, participantIds, body, route);
+        this(title, dateOfTrip, locationId, null, participantIds, body, route, null, null);
     }
 
     public record NewLocation(@NotBlank String name, @NotNull Country country, State state) {}

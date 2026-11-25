@@ -6,10 +6,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import java.time.Instant;
 import lombok.*;
 
 @Getter
-@EqualsAndHashCode
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "image")
@@ -25,10 +27,27 @@ public class Image {
     private Long id;
 
     @Setter
-    @Column(nullable = false)
+    @Column(name = "s3key", nullable = false)
     private String s3Key;
 
     @Setter
     @Column(nullable = false)
     private String imageName;
+
+    @Setter
+    @ManyToOne
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
+    @Setter
+    private String contentType;
+
+    @Setter
+    private Long byteSize;
+
+    @Setter
+    private String caption;
+
+    @Setter
+    private Instant createdAt;
 }

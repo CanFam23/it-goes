@@ -7,13 +7,23 @@ import org.springframework.http.HttpStatus;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
+import java.util.HashSet;
 
 final class TripBody {
-    private static final Set<String> TYPES = Set.of("paragraph", "heading", "quote", "list", "listitem", "link", "text", "linebreak");
+    private static final Set<String> TYPES = Set.of("paragraph", "heading", "quote", "list", "listitem", "link", "text", "linebreak", "image");
     private int nodes;
     private final StringBuilder text = new StringBuilder();
+    private final Set<Long> imageIds = new HashSet<>();
 
     static String validateAndSummarize(JsonNode body) {
+        return validate(body).text.toString().strip();
+    }
+
+    static Set<Long> referencedImages(JsonNode body) {
+        return validate(body).imageIds;
+    }
+
+    private static TripBody validate(JsonNode body) {
         if (body == null || body.toString().getBytes(StandardCharsets.UTF_8).length > 100_000) bad();
         JsonNode root = body.path("root");
         if (!"root".equals(root.path("type").asText()) || !root.path("children").isArray()) bad();
@@ -21,13 +31,22 @@ final class TripBody {
         for (JsonNode child : root.path("children")) validator.visit(child, 1);
         String summary = validator.text.toString().strip();
         if (summary.isEmpty()) bad();
-        return summary;
+        return validator;
     }
 
     private void visit(JsonNode node, int depth) {
         if (++nodes > 2000 || depth > 12 || !node.isObject()) bad();
         String type = node.path("type").asText();
         if (!TYPES.contains(type)) bad();
+        if (type.equals("image")) {
+            JsonNode id = node.path("imageId");
+            if (!id.canConvertToLong() || id.longValue() < 1) bad();
+            for (var fields = node.fieldNames(); fields.hasNext();) {
+                if (!Set.of("type", "version", "imageId").contains(fields.next())) bad();
+            }
+            imageIds.add(id.longValue());
+            return;
+        }
         if (type.equals("text")) {
             if (!node.path("text").isTextual()) bad();
             JsonNode format = node.path("format");

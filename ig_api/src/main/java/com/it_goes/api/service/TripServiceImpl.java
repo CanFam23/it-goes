@@ -49,15 +49,17 @@ public class TripServiceImpl implements TripService{
     private final LocationRepository locationRepo;
     private final LocationService locationService;
     private final SeasonRepository seasonRepo;
+    private final TripImageService tripImages;
 
     public TripServiceImpl(TripRepository tripRepo, UserRepository userRepo,
                            LocationRepository locationRepo, SeasonRepository seasonRepo,
-                           LocationService locationService) {
+                           LocationService locationService, TripImageService tripImages) {
         this.tripRepo = tripRepo;
         this.userRepo = userRepo;
         this.locationRepo = locationRepo;
         this.locationService = locationService;
         this.seasonRepo = seasonRepo;
+        this.tripImages = tripImages;
     }
 
     @Override
@@ -98,6 +100,11 @@ public class TripServiceImpl implements TripService{
         participants.forEach(trip::addUser);
         LineString route = parseRoute(request.route());
         if (route != null) trip.setRoute(route);
+        if (request.images() == null && (request.coverImageId() != null
+                || !TripBody.referencedImages(request.body()).isEmpty())) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose uploaded photos for the trip story.");
+        }
+        if (request.images() != null) tripImages.apply(username, trip, request.images(), request.coverImageId(), request.body());
         Trip saved = tripRepo.saveAndFlush(trip);
         return TripService.toTripDto(saved, request.route());
     }
@@ -146,6 +153,14 @@ public class TripServiceImpl implements TripService{
         participants.forEach(trip::addUser);
         if (request.removeRoute()) trip.setRoute(null);
         else if (request.route() != null && !request.route().isNull()) trip.setRoute(parseRoute(request.route()));
+        if (request.images() != null) tripImages.apply(username, trip, request.images(), request.coverImageId(), request.body());
+        else if (request.coverImageId() != null) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose uploaded photos for the trip cover.");
+        }
+        else if (!trip.getImages().stream().map(image -> image.getId()).collect(java.util.stream.Collectors.toSet())
+                .containsAll(TripBody.referencedImages(request.body()))) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose uploaded photos for the trip story.");
+        }
         tripRepo.saveAndFlush(trip);
         return getTrip(tripId);
     }
