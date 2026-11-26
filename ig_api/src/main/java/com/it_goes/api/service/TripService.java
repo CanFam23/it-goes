@@ -165,5 +165,5 @@ public interface TripService {
      * </pre>
      * @return A JsonNode of geoJson data, which is defined as a "FeatureCollection"
      */
-    JsonNode getAllTripFeatureRoutes();
+    JsonNode getAllTripFeatureRoutes(Long seasonId);
 }

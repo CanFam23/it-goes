@@ -320,7 +320,7 @@ public class TripServiceTests {
             mocked.when(() -> TripService.toLineString(any(Path.class)))
                     .thenReturn(null);
 
-            final JsonNode result = tripService.getAllTripFeatureRoutes();
+            final JsonNode result = tripService.getAllTripFeatureRoutes(null);
 
             final JsonNode feature = result.get("features").get(0);
 
@@ -343,7 +343,7 @@ public class TripServiceTests {
         when(secondRoute.getGeojson()).thenReturn("{\"id\":2,\"type\":\"LineString\",\"coordinates\":[[5,6],[7,8]]}");
         when(tripRepo.getAllTripRoutes()).thenReturn(Set.of(firstRoute, secondRoute));
 
-        final JsonNode features = tripService.getAllTripFeatureRoutes().get("features");
+        final JsonNode features = tripService.getAllTripFeatureRoutes(null).get("features");
 
         assertThat(features).hasSize(2);
     }
@@ -353,7 +353,7 @@ public class TripServiceTests {
         when(tripRepo.findAll()).thenReturn(List.of());
         when(tripRepo.getAllTripRoutes()).thenReturn(Set.of());
 
-        final JsonNode result = tripService.getAllTripFeatureRoutes();
+        final JsonNode result = tripService.getAllTripFeatureRoutes(null);
 
         assertThat(result.get("type").asText()).isEqualTo("FeatureCollection");
         assertThat(result.get("features")).isEmpty();
@@ -367,7 +367,7 @@ public class TripServiceTests {
         when(route.getGeojson()).thenReturn("invalid json");
         when(tripRepo.getAllTripRoutes()).thenReturn(Set.of(route));
 
-        assertThatThrownBy(() -> tripService.getAllTripFeatureRoutes())
+        assertThatThrownBy(() -> tripService.getAllTripFeatureRoutes(null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

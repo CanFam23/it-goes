@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -17,6 +18,9 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
 
     @Query("select t from Trip t where t.season.id = :seasonId order by t.dateOfTrip desc, t.id desc")
     Page<Trip> findBySeasonIdOrderByDateOfTripDesc(@Param("seasonId") Long seasonId, Pageable pageable);
+
+    @Query("select t from Trip t where t.season.id = :seasonId")
+    List<Trip> findAllBySeasonId(@Param("seasonId") Long seasonId);
 
     /**
      * Given a trip id, builds a json object with the route data for the given trip. If we were to use the data from

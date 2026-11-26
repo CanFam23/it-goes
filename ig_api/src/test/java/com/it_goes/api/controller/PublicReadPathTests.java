@@ -42,7 +42,7 @@ class PublicReadPathTests {
         when(tripService.getTripSummaries(3, 0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 3), 0));
         when(userService.getDaysSkied(null)).thenReturn(List.of());
         when(userService.getDaysSkiedEachLocation(null)).thenReturn(List.of());
-        when(tripService.getAllTripFeatureRoutes()).thenReturn(new ObjectMapper().readTree("{\"type\":\"FeatureCollection\",\"features\":[]}"));
+        when(tripService.getAllTripFeatureRoutes(null)).thenReturn(new ObjectMapper().readTree("{\"type\":\"FeatureCollection\",\"features\":[]}"));
         mvc.perform(get("/getTrips")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.trips").isEmpty())
                 .andExpect(jsonPath("$.numPages").value(0));
@@ -99,7 +99,7 @@ class PublicReadPathTests {
                 LocalDate.of(2025, 1, 1), null, null, "author",
                 new String[]{"friend"}, null, new double[]{-111.4, 45.3},
                 "https://example.com/cover.jpg", "Author Name", new String[]{"Friend Name"}));
-        when(tripService.getAllTripFeatureRoutes()).thenReturn(
+        when(tripService.getAllTripFeatureRoutes(null)).thenReturn(
                 new ObjectMapper().readTree("{\"type\":\"FeatureCollection\",\"features\":[]}"));
 
         mvc.perform(get("/trips?page=0&size=5"))

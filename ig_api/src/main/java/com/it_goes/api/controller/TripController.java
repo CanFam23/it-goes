@@ -107,13 +107,14 @@ public class TripController {
     @GetMapping("getAllTripFeatureRoutes")
     public ResponseEntity<JsonNode> getAllTripRoutesFeatures(){
         logger.info("getAllTripRoutesFeatures: Getting all trip routes and features");
-
-        return ResponseEntity.ok(tripService.getAllTripFeatureRoutes());
+        return ResponseEntity.ok(tripService.getAllTripFeatureRoutes(null));
     }
 
     @GetMapping("trips/routes")
-    public ResponseEntity<JsonNode> getAllTripRoutesFeaturesCanonical() {
-        return getAllTripRoutesFeatures();
+    public ResponseEntity<JsonNode> getAllTripRoutesFeaturesCanonical(
+            @RequestParam(required = false) Long seasonId) {
+        logger.info("getAllTripRoutesFeaturesCanonical: seasonId={}", seasonId);
+        return ResponseEntity.ok(tripService.getAllTripFeatureRoutes(seasonId));
     }
 
 }

@@ -271,8 +271,10 @@ public class TripServiceImpl implements TripService{
      * {@inheritDoc}
      */
     @Override
-    public JsonNode getAllTripFeatureRoutes() {
-        final List<Trip> trips = tripRepo.findAll();
+    public JsonNode getAllTripFeatureRoutes(Long seasonId) {
+        final List<Trip> trips = seasonId != null
+                ? tripRepo.findAllBySeasonId(seasonId)
+                : tripRepo.findAll();
 
         // Get route data for each trip
         final Set<GeoJsonDistanceElevation> routeStrings = tripRepo.getAllTripRoutes();

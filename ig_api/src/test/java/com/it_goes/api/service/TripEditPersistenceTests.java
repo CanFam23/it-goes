@@ -73,7 +73,7 @@ class TripEditPersistenceTests {
             trips.saveAndFlush(trip);
         });
 
-        assertThat(service.getAllTripFeatureRoutes().path("features").toString()).contains("\"id\":" + id);
+        assertThat(service.getAllTripFeatureRoutes(null).path("features").toString()).contains("\"id\":" + id);
 
         String rollbackPlace = "Rollback " + suffix;
         var invalidRoute = mapper.readTree("""
@@ -90,7 +90,7 @@ class TripEditPersistenceTests {
         var moved = service.updateTrip(author.getUsername(), id, new UpdateTripRequest("Edited", LocalDate.of(2025, 10, 1),
                 place.getId(), null, List.of(companion.getId()), body, null, false));
         assertThat(moved.route()).isNotNull();
-        assertThat(service.getAllTripFeatureRoutes().path("features").toString())
+        assertThat(service.getAllTripFeatureRoutes(null).path("features").toString())
                 .contains("\"title\":\"Edited\"").contains("\"date\":\"2025-10-01\"");
         assertThat(users.getDaysSkied(LocalDate.of(2025, 10, 1), LocalDate.of(2025, 10, 1))
                 .stream().map(row -> row.getFirstName()).toList()).contains("Author", "Companion");
@@ -103,7 +103,7 @@ class TripEditPersistenceTests {
         assertThat(updated.participantIds()).isEmpty();
         assertThat(jdbc.queryForObject("SELECT s.start_date FROM season s JOIN trip t ON t.season_id = s.id WHERE t.id = ?",
                 LocalDate.class, id)).isEqualTo(LocalDate.of(2025, 10, 1));
-        assertThat(service.getAllTripFeatureRoutes().path("features").toString()).doesNotContain("\"id\":" + id);
+        assertThat(service.getAllTripFeatureRoutes(null).path("features").toString()).doesNotContain("\"id\":" + id);
         assertThat(users.getDaysSkied(LocalDate.of(2025, 10, 1), LocalDate.of(2025, 10, 1))
                 .stream().map(row -> row.getFirstName()).toList()).contains("Author").doesNotContain("Companion");
         assertThat(users.getDaysSkied(LocalDate.of(2025, 9, 30), LocalDate.of(2025, 9, 30))
