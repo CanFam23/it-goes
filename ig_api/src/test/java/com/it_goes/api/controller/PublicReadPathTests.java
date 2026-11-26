@@ -39,7 +39,7 @@ class PublicReadPathTests {
 
     @Test
     void anonymousCanReadPublicEndpoints() throws Exception {
-        when(tripService.getTripSummaries(3, 0)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 3), 0));
+        when(tripService.getTripSummaries(3, 0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 3), 0));
         when(userService.getDaysSkied(null)).thenReturn(List.of());
         when(userService.getDaysSkiedEachLocation(null)).thenReturn(List.of());
         when(tripService.getAllTripFeatureRoutes()).thenReturn(new ObjectMapper().readTree("{\"type\":\"FeatureCollection\",\"features\":[]}"));
@@ -93,7 +93,7 @@ class PublicReadPathTests {
 
     @Test
     void canonicalTripReadsMatchLegacyRoutes() throws Exception {
-        when(tripService.getTripSummaries(5, 0)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 5), 0));
+        when(tripService.getTripSummaries(5, 0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 5), 0));
         when(tripService.getTrip(7L)).thenReturn(new TripDto(
                 7L, "A trip", "A good day", "Big Sky", "Montana",
                 LocalDate.of(2025, 1, 1), null, null, "author",

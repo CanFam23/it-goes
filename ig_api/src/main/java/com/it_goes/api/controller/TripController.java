@@ -66,7 +66,7 @@ public class TripController {
         if (pageSize < TripService.MIN_NUM_TRIPS || pageSize > TripService.MAX_NUM_TRIPS || pageNum < 0) {
             throw new IllegalArgumentException("Invalid trip page or size.");
         }
-        final Page<TripSummaryDto> recentTrips = tripService.getTripSummaries(pageSize, pageNum);
+        final Page<TripSummaryDto> recentTrips = tripService.getTripSummaries(pageSize, pageNum, null);
 
         final List<TripSummaryDto> recentTripsList = recentTrips.getContent();
 
@@ -78,8 +78,14 @@ public class TripController {
     @GetMapping("trips")
     public ResponseEntity<TripPageDto> getTripsCanonical(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        return getTrips(size, page);
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(required = false) Long seasonId) {
+        if (size < TripService.MIN_NUM_TRIPS || size > TripService.MAX_NUM_TRIPS || page < 0) {
+            throw new IllegalArgumentException("Invalid trip page or size.");
+        }
+        final Page<TripSummaryDto> trips = tripService.getTripSummaries(size, page, seasonId);
+        logger.info("getTripsCanonical: (page: {}, size: {}, seasonId: {}) Found {} trips.", page, size, seasonId, trips.getNumberOfElements());
+        return ResponseEntity.ok(new TripPageDto(trips.getContent(), trips.getTotalPages()));
     }
 
     @GetMapping("getTrip")

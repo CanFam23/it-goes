@@ -247,7 +247,7 @@ public class TripServiceImpl implements TripService{
      * */
     @Override
     @Transactional
-    public Page<TripSummaryDto> getTripSummaries(int pageSize, int pageNum) {
+    public Page<TripSummaryDto> getTripSummaries(int pageSize, int pageNum, Long seasonId) {
         if (pageSize < TripService.MIN_NUM_TRIPS || pageSize > TripService.MAX_NUM_TRIPS) {
             throw new IllegalArgumentException("Number of trips (" + pageSize + ") is out of range");
         }
@@ -258,7 +258,9 @@ public class TripServiceImpl implements TripService{
 
         final Pageable pageable = PageRequest.of(pageNum, pageSize);
 
-        final Page<Trip> tripsFound = tripRepo.findAllByOrderByDateOfTripDesc(pageable);
+        final Page<Trip> tripsFound = seasonId != null
+                ? tripRepo.findBySeasonIdOrderByDateOfTripDesc(seasonId, pageable)
+                : tripRepo.findAllByOrderByDateOfTripDesc(pageable);
 
         logger.info("getTripSummaries: Found {} recent trips", tripsFound.getNumberOfElements());
 

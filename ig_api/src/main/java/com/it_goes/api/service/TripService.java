@@ -118,12 +118,13 @@ public interface TripService {
     void deleteTrip(String username, Long tripId);
 
     /**
-     * Gets summaries of recent trips, should be able to query between {@link #MIN_NUM_TRIPS} and {@link #MIN_NUM_TRIPS} of trips.
+     * Gets summaries of trips, should be able to query between {@link #MIN_NUM_TRIPS} and {@link #MAX_NUM_TRIPS} of trips.
      * @param pageNum Page number to get.
      * @param pageSize Number of trips to get.
+     * @param seasonId Optional season ID to filter by. Null returns all seasons.
      * @return Page object containing the trip summary dtos.
      */
-    Page<TripSummaryDto> getTripSummaries(int pageSize, int pageNum);
+    Page<TripSummaryDto> getTripSummaries(int pageSize, int pageNum, Long seasonId);
 
     /**
      * Gets the trip features and route data for all trips in the database. The data is returned in geoJSON format

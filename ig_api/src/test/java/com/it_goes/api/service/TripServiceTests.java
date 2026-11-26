@@ -122,7 +122,7 @@ public class TripServiceTests {
 
         when(tripRepo.findAllByOrderByDateOfTripDesc(any(Pageable.class))).thenReturn(page);
 
-        final Page<TripSummaryDto> tripsFound = tripService.getTripSummaries(2, 0);
+        final Page<TripSummaryDto> tripsFound = tripService.getTripSummaries(2, 0, null);
 
         assertThat(tripsFound.getTotalElements()).isEqualTo(trips.size());
         assertThat(tripsFound.getContent().get(0).title()).isEqualTo("Bridger Bowl");
@@ -137,25 +137,25 @@ public class TripServiceTests {
         when(tripRepo.findAllByOrderByDateOfTripDesc(any(Pageable.class)))
                 .thenReturn(Page.empty());
 
-        assertThat(tripService.getTripSummaries(2, 0).getContent()).isEmpty();
+        assertThat(tripService.getTripSummaries(2, 0, null).getContent()).isEmpty();
         verify(tripRepo, times(1)).findAllByOrderByDateOfTripDesc(any(Pageable.class));
     }
 
     @Test
     void getTripSummaries_invalidPageSize(){
-        assertThatThrownBy(() -> tripService.getTripSummaries(-1, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tripService.getTripSummaries(-1, 0, null)).isInstanceOf(IllegalArgumentException.class);
         verify(tripRepo, never()).findAllByOrderByDateOfTripDesc(any(Pageable.class));
 
-        assertThatThrownBy(() -> tripService.getTripSummaries(TripService.MIN_NUM_TRIPS - 1, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tripService.getTripSummaries(TripService.MIN_NUM_TRIPS - 1, 0, null)).isInstanceOf(IllegalArgumentException.class);
         verify(tripRepo, never()).findAllByOrderByDateOfTripDesc(any(Pageable.class));
 
-        assertThatThrownBy(() -> tripService.getTripSummaries(TripService.MAX_NUM_TRIPS + 1, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tripService.getTripSummaries(TripService.MAX_NUM_TRIPS + 1, 0, null)).isInstanceOf(IllegalArgumentException.class);
         verify(tripRepo, never()).findAllByOrderByDateOfTripDesc(any(Pageable.class));
     }
 
     @Test
     void getTripSummaries_invalidPageNum(){
-        assertThatThrownBy(() -> tripService.getTripSummaries(2, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tripService.getTripSummaries(2, -1, null)).isInstanceOf(IllegalArgumentException.class);
         verify(tripRepo, never()).findAllByOrderByDateOfTripDesc(any(Pageable.class));
     }
 
@@ -164,7 +164,7 @@ public class TripServiceTests {
         when(tripRepo.findAllByOrderByDateOfTripDesc(any(Pageable.class)))
                 .thenReturn(Page.empty());
 
-        assertThat(tripService.getTripSummaries(3, 1).getContent()).isEmpty();
+        assertThat(tripService.getTripSummaries(3, 1, null).getContent()).isEmpty();
         verify(tripRepo, times(1)).findAllByOrderByDateOfTripDesc(any(Pageable.class));
     }
 

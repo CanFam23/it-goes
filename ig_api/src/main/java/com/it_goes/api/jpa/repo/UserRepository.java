@@ -65,10 +65,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
        UNION
        SELECT user_id, ski_date FROM ski_day_log
      )
-     SELECT u.first_name, COUNT(*) AS days_skied,
-            EXTRACT(YEAR FROM d.ski_date - INTERVAL '9 months') AS year
+     SELECT u.first_name, COUNT(*) AS days_skied, NULL AS year
      FROM ski_days d JOIN it_goes_user u ON d.user_id = u.id
-     GROUP BY u.id, u.first_name, EXTRACT(YEAR FROM d.ski_date - INTERVAL '9 months');
+     GROUP BY u.id, u.first_name;
     """, nativeQuery = true)
     List<FirstNameDaysYear> getDaysSkied();
 
@@ -119,12 +118,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
         UNION
         SELECT user_id, ski_date, location_id FROM ski_day_log
       )
-      SELECT u.first_name, l.name AS location, COUNT(*) AS days_skied,
-             EXTRACT(YEAR FROM p.ski_date - INTERVAL '9 months') AS year
+      SELECT u.first_name, l.name AS location, COUNT(*) AS days_skied, NULL AS year
       FROM ski_places AS p
       JOIN it_goes_user AS u ON p.user_id = u.id
       JOIN location AS l on p.location_id = l.id
-      GROUP BY u.id,u.first_name,l.id,l.name, EXTRACT(YEAR FROM p.ski_date - INTERVAL '9 months');
+      GROUP BY u.id,u.first_name,l.id,l.name;
     """, nativeQuery = true)
     List<FirstNameDaysLocationYear> getDaysSkiedEachLocation();
 

@@ -15,6 +15,9 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     @Query("select t from Trip t order by t.dateOfTrip desc, t.id desc")
     Page<Trip> findAllByOrderByDateOfTripDesc(Pageable pageable);
 
+    @Query("select t from Trip t where t.season.id = :seasonId order by t.dateOfTrip desc, t.id desc")
+    Page<Trip> findBySeasonIdOrderByDateOfTripDesc(@Param("seasonId") Long seasonId, Pageable pageable);
+
     /**
      * Given a trip id, builds a json object with the route data for the given trip. If we were to use the data from
      * {@link Trip#route}, it would only contain the {@code x} and {@code y} coordinates. This method gets the {@code x},
