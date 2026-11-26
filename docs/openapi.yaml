@@ -120,6 +120,35 @@ paths:
               schema: { $ref: '#/components/schemas/Trip' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /images:
+    get:
+      summary: Paginated gallery of all trip photos
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 24, default: 24 }
+        - in: query
+          name: locationId
+          schema: { type: integer, format: int64 }
+          description: Filter to photos from trips at this location
+        - in: query
+          name: seasonId
+          schema: { type: integer, format: int64 }
+          description: Filter to photos from trips in this season
+        - in: query
+          name: sort
+          schema: { type: string, enum: [newest, oldest], default: newest }
+          description: Sort by trip date descending (newest) or ascending (oldest)
+      responses:
+        '200':
+          description: Gallery images and total page count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GalleryPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /images/upload-intents:
     post:
       summary: Begin a direct S3 image upload
@@ -214,6 +243,24 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    GalleryImage:
+      type: object
+      required: [id, url, tripId, tripTitle, tripDate]
+      properties:
+        id: { type: integer, format: int64 }
+        url: { type: string, format: uri }
+        caption: { type: string, nullable: true }
+        tripId: { type: integer, format: int64 }
+        tripTitle: { type: string, example: A day at Beehive Basin }
+        tripDate: { type: string, format: date, example: '2025-01-10' }
+    GalleryPage:
+      type: object
+      required: [images, numPages]
+      properties:
+        images:
+          type: array
+          items: { $ref: '#/components/schemas/GalleryImage' }
+        numPages: { type: integer, example: 3 }
     TripImageSelection:
       type: object
       required: [id]
