@@ -70,7 +70,7 @@ public class SecurityConfig {
                                 .requestMatchers("/test/**").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/getTrips", "/getTrip", "/getAllTripFeatureRoutes",
                                         "/getDaysSkied", "/getDaysSkiedLocation",
-                                        "/trips", "/trips/*", "/trips/*/images", "/locations", "/locations/options").permitAll()
+                                        "/trips", "/trips/*", "/trips/*/images", "/locations", "/locations/options", "/images").permitAll()
                                 .anyRequest().authenticated()
                 );
 

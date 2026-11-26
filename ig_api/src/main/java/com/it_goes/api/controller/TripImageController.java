@@ -1,5 +1,6 @@
 package com.it_goes.api.controller;
 
+import com.it_goes.api.dto.GalleryPageDto;
 import com.it_goes.api.dto.TripImageDto;
 import com.it_goes.api.service.TripImageService;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -34,4 +36,14 @@ public class TripImageController {
 
     @GetMapping("trips/{id}/images")
     public List<TripImageDto> list(@PathVariable long id) { return images.list(id); }
+
+    @GetMapping("images")
+    public GalleryPageDto gallery(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "24") int size,
+            @RequestParam(required = false) Long locationId,
+            @RequestParam(required = false) Long seasonId,
+            @RequestParam(defaultValue = "newest") String sort) {
+        return images.gallery(page, size, locationId, seasonId, sort);
+    }
 }

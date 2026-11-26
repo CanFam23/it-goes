@@ -1,6 +1,8 @@
 package com.it_goes.api.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.it_goes.api.dto.GalleryImageDto;
+import com.it_goes.api.dto.GalleryPageDto;
 import com.it_goes.api.dto.TripImageDto;
 import com.it_goes.api.dto.TripImageSelection;
 import com.it_goes.api.jpa.model.Image;
@@ -27,17 +29,26 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class TripImageService {
     private static final long MAX_BYTES = 50_000_000;
+    static final int MAX_GALLERY_PAGE_SIZE = 24;
     private final ImageRepository images;
     private final ImageUploadIntentRepository intents;
     private final TripRepository trips;
@@ -155,6 +166,33 @@ public class TripImageService {
 
     private TripImageDto dto(Image image) {
         return new TripImageDto(image.getId(), ImageService.buildImageUrl(image.getS3Key()), image.getCaption());
+    }
+
+    @Transactional(readOnly = true)
+    public GalleryPageDto gallery(int page, int size, Long locationId, Long seasonId, String sort) {
+        if (page < 0 || size < 1 || size > MAX_GALLERY_PAGE_SIZE)
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Invalid page or size.");
+        if (!"newest".equals(sort) && !"oldest".equals(sort))
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Invalid sort.");
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Long> idPage = "oldest".equals(sort)
+                ? images.findGalleryIdsOldest(locationId, seasonId, pageable)
+                : images.findGalleryIdsNewest(locationId, seasonId, pageable);
+        List<Long> ids = idPage.getContent();
+        if (ids.isEmpty()) return new GalleryPageDto(List.of(), (int) idPage.getTotalPages());
+        Map<Long, Image> byId = images.findByIdsWithTrips(ids).stream()
+                .collect(Collectors.toMap(Image::getId, Function.identity()));
+        List<GalleryImageDto> dtos = ids.stream()
+                .map(byId::get).filter(Objects::nonNull)
+                .map(this::toGalleryDto).toList();
+        return new GalleryPageDto(dtos, idPage.getTotalPages());
+    }
+
+    private GalleryImageDto toGalleryDto(Image image) {
+        Trip trip = image.getTrips().stream()
+                .min(Comparator.comparing(Trip::getId)).orElseThrow();
+        return new GalleryImageDto(image.getId(), ImageService.buildImageUrl(image.getS3Key()),
+                image.getCaption(), trip.getId(), trip.getTitle(), trip.getDateOfTrip());
     }
 
     private static void rejectInvalidImageSelection() {
