@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import 'mapbox-gl/dist/mapbox-gl.css';
 import mapboxgl from "mapbox-gl";
@@ -10,9 +10,41 @@ import StyleControl from "@/mapbox/StyleControl";
 
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export default function Map({routeData, fitRoute = false}) {
   const mapContainerRef = useRef();
   const mapRef = useRef();
+  const [listVisible, setListVisible] = useState(false);
+  const [selectedTripId, setSelectedTripId] = useState(null);
+
+  const sortedFeatures = [...routeData.features].sort((a, b) =>
+    new Date(b.properties.date) - new Date(a.properties.date)
+  );
+
+  const handleTripSelect = (feature) => {
+    const id = feature.properties.id;
+    setSelectedTripId(id);
+    if (mapRef.current && feature.geometry.coordinates.length > 0) {
+      const coords = feature.geometry.coordinates.map(c => c.slice(0, 2));
+      const bounds = coords.reduce(
+        (b, c) => b.extend(c),
+        new mapboxgl.LngLatBounds(coords[0], coords[0])
+      );
+      mapRef.current.fitBounds(bounds, { padding: 60, maxZoom: 14 });
+    }
+    if (mapRef.current && mapRef.current.getLayer('routes-selected')) {
+      mapRef.current.setFilter('routes-selected', ['==', ['get', 'id'], id]);
+    }
+  };
+
+  const toggleList = () => {
+    setListVisible(v => !v);
+    setTimeout(() => { if (mapRef.current) mapRef.current.resize(); }, 0);
+  };
 
   useEffect(() => {
     mapRef.current = new mapboxgl.Map({
@@ -42,7 +74,7 @@ export default function Map({routeData, fitRoute = false}) {
     mapRef.current.addControl(new mapboxgl.FullscreenControl(), "bottom-right");
 
     mapRef.current.addControl(new DimensionControl());
-    mapRef.current.addControl(new StyleControl(), "top-left");
+    mapRef.current.addControl(new StyleControl(), "bottom-left");
 
     const deltaDistance = 100;
     const deltaDegrees = 25;
@@ -143,7 +175,7 @@ export default function Map({routeData, fitRoute = false}) {
         data:routeData
       });
 
-      // Add layer with route data
+      // Base route layer
       mapRef.current.addLayer({
         id: 'routes',
         type: 'line',
@@ -152,6 +184,18 @@ export default function Map({routeData, fitRoute = false}) {
           'line-color': "#ff0000",
           'line-width': 2,
         }
+      });
+
+      // Highlight layer for selected route (initially matches nothing)
+      mapRef.current.addLayer({
+        id: 'routes-selected',
+        type: 'line',
+        source: 'routes',
+        paint: {
+          'line-color': "#ff6600",
+          'line-width': 4,
+        },
+        filter: ['==', ['get', 'id'], -1],
       });
 
       routeData.features.forEach(feature => {
@@ -221,9 +265,43 @@ export default function Map({routeData, fitRoute = false}) {
   }, [routeData, fitRoute]);
 
   return (
-    <div
-      ref={mapContainerRef}
-      className="map-container w-full h-[600px]"
-    />
+    <div className="flex h-[600px]">
+      {listVisible && (
+        <div className="w-52 flex-shrink-0 flex flex-col bg-background border-r border-gray-200 overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200">
+            <span className="font-semibold text-sm">Trips</span>
+            <button onClick={toggleList} className="text-xs text-gray-500 hover:text-gray-800">Hide ✕</button>
+          </div>
+          <ul className="overflow-y-auto flex-1">
+            {sortedFeatures.map(feature => {
+              const id = feature.properties.id;
+              const isSelected = selectedTripId === id;
+              return (
+                <li key={id}>
+                  <button
+                    onClick={() => handleTripSelect(feature)}
+                    className={`w-full text-left px-3 py-2 text-sm border-b border-gray-100 hover:bg-gray-50 ${isSelected ? 'bg-orange-50 border-l-2 border-l-orange-400' : ''}`}
+                  >
+                    <div className="font-medium truncate">{feature.properties.title}</div>
+                    <div className="text-gray-500 text-xs">{formatDate(feature.properties.date)}</div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <div className="relative flex-1 h-full">
+        {!listVisible && (
+          <button
+            onClick={toggleList}
+            className="absolute top-2 left-2 z-10 bg-white rounded shadow px-2 py-1 text-xs font-medium hover:bg-gray-50"
+          >
+            ≡ Trips
+          </button>
+        )}
+        <div ref={mapContainerRef} className="map-container w-full h-full" />
+      </div>
+    </div>
   );
 }
