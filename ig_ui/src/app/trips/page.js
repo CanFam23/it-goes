@@ -8,6 +8,9 @@ import DaysSkiedTotal from "@/components/DaysSkiedTotal";
 import ErrorMessage from "@/components/ErrorMessage";
 import {getSeasons} from "@/lib/getSeasons.mjs";
 import {redirect} from "next/navigation";
+import {ChevronDown} from "lucide-react";
+
+const selectClass = "appearance-none rounded-lg border-2 border-black bg-white px-2.5 py-1 pr-7 text-sm transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30";
 
 import {metadata} from "@/app/layout";
 
@@ -58,17 +61,20 @@ export default async function Page({ searchParams }) {
 
       <form method="GET" action="/trips" className="flex items-center gap-2 px-4 py-3 bg-background border-b border-gray-200">
         <label htmlFor="season-select" className="font-medium text-sm">Season:</label>
-        <select
-          id="season-select"
-          name="seasonId"
-          defaultValue={seasonId ?? ""}
-          className="btn"
-        >
-          <option value="">All time</option>
-          {seasons.map(s => (
-            <option key={s.id} value={s.id}>{s.label}</option>
-          ))}
-        </select>
+        <span className="relative">
+          <select
+            id="season-select"
+            name="seasonId"
+            defaultValue={seasonId ?? ""}
+            className={selectClass}
+          >
+            <option value="">All time</option>
+            {seasons.map(s => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2" />
+        </span>
         <input type="hidden" name="pageSize" value={pageSize} />
         <button type="submit" className="btn">Apply</button>
       </form>

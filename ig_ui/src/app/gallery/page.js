@@ -1,9 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import ErrorMessage from "@/components/ErrorMessage";
 import { getGallery } from "@/lib/getGallery.mjs";
 import { getPublicJson } from "@/lib/publicApi.mjs";
 import { getSeasons } from "@/lib/getSeasons.mjs";
+
+const selectClass = "appearance-none rounded-lg border-2 border-black bg-white px-2.5 py-1 pr-7 text-sm transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30";
 
 export const metadata = { title: "Gallery" };
 
@@ -38,46 +41,54 @@ export default async function GalleryPage({ searchParams }) {
     const isLast = page + 1 >= numPages;
 
     return (
-        <section className="w-full max-w-7xl mx-auto p-4">
-            <h1 className="font-anon text-3xl font-black mb-6">Gallery</h1>
-
-            <form method="GET" action="/gallery" className="mb-6 flex flex-wrap items-center gap-2">
-                <label htmlFor="location-filter" className="font-medium">Location:</label>
-                <select
-                    id="location-filter"
-                    name="locationId"
-                    defaultValue={locationId ?? ""}
-                    className="btn"
-                >
-                    <option value="">All locations</option>
-                    {locations.map((loc) => (
-                        <option key={loc.id} value={loc.id}>{loc.name}</option>
-                    ))}
-                </select>
-                <label htmlFor="season-filter" className="font-medium ml-2">Season:</label>
-                <select
-                    id="season-filter"
-                    name="seasonId"
-                    defaultValue={seasonId ?? ""}
-                    className="btn"
-                >
-                    <option value="">All time</option>
-                    {seasons.map((s) => (
-                        <option key={s.id} value={s.id}>{s.label}</option>
-                    ))}
-                </select>
-                <label htmlFor="sort-select" className="font-medium ml-2">Sort:</label>
-                <select
-                    id="sort-select"
-                    name="sort"
-                    defaultValue={sort}
-                    className="btn"
-                >
-                    <option value="newest">Newest first</option>
-                    <option value="oldest">Oldest first</option>
-                </select>
+        <div className="w-full">
+            <form method="GET" action="/gallery" className="flex flex-wrap items-center gap-2 px-4 py-3 bg-background border-b border-gray-200">
+                <label htmlFor="location-filter" className="font-medium text-sm">Location:</label>
+                <span className="relative">
+                    <select
+                        id="location-filter"
+                        name="locationId"
+                        defaultValue={locationId ?? ""}
+                        className={selectClass}
+                    >
+                        <option value="">All locations</option>
+                        {locations.map((loc) => (
+                            <option key={loc.id} value={loc.id}>{loc.name}</option>
+                        ))}
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2" />
+                </span>
+                <label htmlFor="season-filter" className="font-medium text-sm">Season:</label>
+                <span className="relative">
+                    <select
+                        id="season-filter"
+                        name="seasonId"
+                        defaultValue={seasonId ?? ""}
+                        className={selectClass}
+                    >
+                        <option value="">All time</option>
+                        {seasons.map((s) => (
+                            <option key={s.id} value={s.id}>{s.label}</option>
+                        ))}
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2" />
+                </span>
+                <label htmlFor="sort-select" className="font-medium text-sm">Sort:</label>
+                <span className="relative">
+                    <select
+                        id="sort-select"
+                        name="sort"
+                        defaultValue={sort}
+                        className={selectClass}
+                    >
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2" />
+                </span>
                 <button type="submit" className="btn">Apply</button>
             </form>
+        <section className="w-full max-w-7xl mx-auto p-4">
 
             {images.length === 0 ? (
                 <p className="text-gray-600">No photos found.</p>
@@ -147,5 +158,6 @@ export default async function GalleryPage({ searchParams }) {
                 </nav>
             )}
         </section>
+        </div>
     );
 }
