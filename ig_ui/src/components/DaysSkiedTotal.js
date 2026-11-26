@@ -18,7 +18,7 @@ export default function DaysSkiedTotal({daysSkiedData = [], year = 2025}) {
   })
 
   return (
-    <table className="table-auto w-fit place-self-center m-5 mb-10">
+    <table className="table-auto w-fit mx-auto m-5 mb-10">
       <caption className="font-bold text-lg text-nowrap">
         Total Days Skied
       </caption>

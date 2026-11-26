@@ -6,6 +6,8 @@ import DaysSkiedChart from "@/components/DaysSkiedChart";
 import {getDaysSkied} from "@/lib/getDaysSkied";
 import DaysSkiedTotal from "@/components/DaysSkiedTotal";
 import ErrorMessage from "@/components/ErrorMessage";
+import {getSeasons} from "@/lib/getSeasons.mjs";
+import {redirect} from "next/navigation";
 
 import {metadata} from "@/app/layout";
 
@@ -18,16 +20,33 @@ export function generateMetadata({ searchParams }) {
 
 export default async function Page({ searchParams }) {
   const searchParam = await searchParams;
-  const pageSize = searchParam.pageSize ? (searchParam.pageSize): 5;
-  const page = searchParam.page ? (searchParam.page) : 0;
+  const pageSize = searchParam.pageSize ? Number(searchParam.pageSize) : 5;
+  const page = searchParam.page ? Number(searchParam.page) : 0;
+  const seasonId = searchParam.seasonId ? Number(searchParam.seasonId) : undefined;
 
-  const year = 2024;
+  let seasons;
+  try {
+    seasons = await getSeasons();
+  } catch {
+    return <ErrorMessage message="Unable to load trips or stats. Please try again shortly." />;
+  }
+
+  // Default to most recent season when no selection is in the URL
+  if (seasonId === undefined && seasons.length > 0) {
+    const params = new URLSearchParams({ seasonId: String(seasons[0].id), pageSize: String(pageSize) });
+    redirect(`/trips?${params}`);
+  }
+
+  const selectedSeason = seasons.find(s => s.id === seasonId);
+  const statsYear = selectedSeason ? new Date(selectedSeason.startDate).getFullYear() : undefined;
+  const statsHeading = selectedSeason ? `Stats for the ${selectedSeason.label} Season` : "All-Time Stats";
+
   let trips, totalPages, daysSkiedLocation, daysSkied;
   try {
     [{trips, totalPages}, daysSkiedLocation, daysSkied] = await Promise.all([
-      getTrips({pageSize, pageNum: page}),
-      getDaysSkied("getDaysSkiedLocation", year),
-      getDaysSkied("getDaysSkied", year),
+      getTrips({pageSize, pageNum: page, seasonId}),
+      getDaysSkied("getDaysSkiedLocation", statsYear),
+      getDaysSkied("getDaysSkied", statsYear),
     ]);
   } catch {
     return <ErrorMessage message="Unable to load trips or stats. Please try again shortly." />;
@@ -37,11 +56,28 @@ export default async function Page({ searchParams }) {
     <section className="w-full">
       <Title title="Trips"/>
 
+      <form method="GET" action="/trips" className="flex items-center gap-2 px-4 py-3 bg-background border-b border-gray-200">
+        <label htmlFor="season-select" className="font-medium text-sm">Season:</label>
+        <select
+          id="season-select"
+          name="seasonId"
+          defaultValue={seasonId ?? ""}
+          className="btn"
+        >
+          <option value="">All time</option>
+          {seasons.map(s => (
+            <option key={s.id} value={s.id}>{s.label}</option>
+          ))}
+        </select>
+        <input type="hidden" name="pageSize" value={pageSize} />
+        <button type="submit" className="btn">Apply</button>
+      </form>
+
       <div className="bg-background p-4 shadow-lg">
-        <h3 className="font-black text-md md:text-xl lg:text-2xl place-self-center">Stats for the {year}-{year+1} Season</h3>
+        <h3 className="font-black text-md md:text-xl lg:text-2xl mb-4">{statsHeading}</h3>
         <hr className="border-t border-black my-4"/>
-        <DaysSkiedTotal daysSkiedData={daysSkied} year={year}/>
-        <DaysSkiedChart plotData={daysSkiedLocation} year={year}/>
+        <DaysSkiedTotal daysSkiedData={daysSkied}/>
+        <DaysSkiedChart plotData={daysSkiedLocation}/>
         <p className="text-center text-sm">A date counts once in the total; skiing two locations that day counts once at each location.</p>
       </div>
 
@@ -50,8 +86,9 @@ export default async function Page({ searchParams }) {
       <Pagination
         page={page}
         pageSize={pageSize}
-        totalPages={totalPages ? totalPages: 0}
+        totalPages={totalPages ? totalPages : 0}
         basePath="/trips"
+        extraParams={seasonId != null ? {seasonId: String(seasonId)} : {}}
       />
     </section>
   );

@@ -7,7 +7,8 @@ export default function Pagination({
   page,
   pageSize,
   totalPages,
-  basePath}) {
+  basePath,
+  extraParams = {}}) {
 
   page = Number(page);
   pageSize = Number(pageSize);
@@ -44,7 +45,7 @@ export default function Pagination({
 
   // Make url path
   const makeHref = (targetPage) => {
-    const qp = new URLSearchParams();
+    const qp = new URLSearchParams(extraParams);
     qp.set("page", String(targetPage));
     qp.set("pageSize", String(pageSize));
 
