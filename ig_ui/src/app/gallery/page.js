@@ -3,12 +3,14 @@ import Link from "next/link";
 import ErrorMessage from "@/components/ErrorMessage";
 import { getGallery } from "@/lib/getGallery.mjs";
 import { getPublicJson } from "@/lib/publicApi.mjs";
+import { getSeasons } from "@/lib/getSeasons.mjs";
 
 export const metadata = { title: "Gallery" };
 
-function makeHref(page, locationId, sort) {
+function makeHref(page, locationId, seasonId, sort) {
     const qp = new URLSearchParams({ page: String(page) });
     if (locationId) qp.set("locationId", String(locationId));
+    if (seasonId) qp.set("seasonId", String(seasonId));
     if (sort && sort !== "newest") qp.set("sort", sort);
     return `/gallery?${qp}`;
 }
@@ -17,13 +19,15 @@ export default async function GalleryPage({ searchParams }) {
     const sp = await searchParams;
     const page = sp.page ? Number(sp.page) : 0;
     const locationId = sp.locationId ? Number(sp.locationId) : undefined;
+    const seasonId = sp.seasonId ? Number(sp.seasonId) : undefined;
     const sort = sp.sort === "oldest" ? "oldest" : "newest";
 
-    let gallery, locations;
+    let gallery, locations, seasons;
     try {
-        [gallery, locations] = await Promise.all([
-            getGallery({ page, locationId, sort }),
+        [gallery, locations, seasons] = await Promise.all([
+            getGallery({ page, locationId, seasonId, sort }),
             getPublicJson("locations"),
+            getSeasons(),
         ]);
     } catch {
         return <ErrorMessage message="Unable to load gallery. Please try again shortly." />;
@@ -48,6 +52,18 @@ export default async function GalleryPage({ searchParams }) {
                     <option value="">All locations</option>
                     {locations.map((loc) => (
                         <option key={loc.id} value={loc.id}>{loc.name}</option>
+                    ))}
+                </select>
+                <label htmlFor="season-filter" className="font-medium ml-2">Season:</label>
+                <select
+                    id="season-filter"
+                    name="seasonId"
+                    defaultValue={seasonId ?? ""}
+                    className="btn"
+                >
+                    <option value="">All time</option>
+                    {seasons.map((s) => (
+                        <option key={s.id} value={s.id}>{s.label}</option>
                     ))}
                 </select>
                 <label htmlFor="sort-select" className="font-medium ml-2">Sort:</label>
@@ -96,7 +112,7 @@ export default async function GalleryPage({ searchParams }) {
             {numPages > 1 && (
                 <nav aria-label="Pagination" className="flex items-center justify-center gap-2 mt-8">
                     <Link
-                        href={isFirst ? "#" : makeHref(0, locationId, sort)}
+                        href={isFirst ? "#" : makeHref(0, locationId, seasonId, sort)}
                         aria-disabled={isFirst}
                         className={`btn text-sm text-nowrap ${isFirst ? "cursor-not-allowed opacity-50" : "hover:bg-gray-50"}`}
                         tabIndex={isFirst ? -1 : 0}
@@ -104,7 +120,7 @@ export default async function GalleryPage({ searchParams }) {
                         « First
                     </Link>
                     <Link
-                        href={isFirst ? "#" : makeHref(page - 1, locationId, sort)}
+                        href={isFirst ? "#" : makeHref(page - 1, locationId, seasonId, sort)}
                         aria-disabled={isFirst}
                         className={`btn text-sm text-nowrap ${isFirst ? "cursor-not-allowed opacity-50" : "hover:bg-gray-50"}`}
                         tabIndex={isFirst ? -1 : 0}
@@ -113,7 +129,7 @@ export default async function GalleryPage({ searchParams }) {
                     </Link>
                     <span className="btn text-sm active-page">{page + 1} / {numPages}</span>
                     <Link
-                        href={isLast ? "#" : makeHref(page + 1, locationId, sort)}
+                        href={isLast ? "#" : makeHref(page + 1, locationId, seasonId, sort)}
                         aria-disabled={isLast}
                         className={`btn text-sm text-nowrap ${isLast ? "cursor-not-allowed opacity-50" : "hover:bg-gray-50"}`}
                         tabIndex={isLast ? -1 : 0}
@@ -121,7 +137,7 @@ export default async function GalleryPage({ searchParams }) {
                         Next ›
                     </Link>
                     <Link
-                        href={isLast ? "#" : makeHref(numPages - 1, locationId, sort)}
+                        href={isLast ? "#" : makeHref(numPages - 1, locationId, seasonId, sort)}
                         aria-disabled={isLast}
                         className={`btn text-sm text-nowrap ${isLast ? "cursor-not-allowed opacity-50" : "hover:bg-gray-50"}`}
                         tabIndex={isLast ? -1 : 0}
