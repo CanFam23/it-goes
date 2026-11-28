@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -63,6 +64,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults()) // uses the corsConfigurationSource bean below
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth ->
@@ -86,8 +88,6 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-        // DEV:  CORS_ALLOWED_ORIGINS=http://localhost:3000
-        // PROD: CORS_ALLOWED_ORIGINS=https://my-frontend.com
         final String originsEnv = System.getenv().getOrDefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000");
         final List<String> allowedOrigins = Arrays.stream(originsEnv.split(","))
                 .map(String::trim)
@@ -103,7 +103,8 @@ public class SecurityConfig {
         config.setMaxAge(3600L); // Browser can cache preflight options for one hour
 
         final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/api/**", config); // Apply to all endpoint
+        // Patterns are relative to the servlet context path (/api), so "/**" covers every endpoint.
+        source.registerCorsConfiguration("/**", config);
         return source;
     }
 }
