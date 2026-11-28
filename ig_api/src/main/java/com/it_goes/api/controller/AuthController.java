@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -41,6 +42,10 @@ public class AuthController {
 
     @Autowired
     JwtUtils jwtUtils;
+
+    /** Secure by default; set auth.cookie.secure=false only for local HTTP dev. */
+    @Value("${auth.cookie.secure:true}")
+    boolean secureCookie;
 
     @PostMapping("/signin")
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
@@ -74,7 +79,7 @@ public class AuthController {
 
             final ResponseCookie cookie = ResponseCookie.from("token", jwt)
                     .httpOnly(true)
-                    .secure(false)     // must be false on localhost
+                    .secure(secureCookie)
                     .sameSite("Lax")
                     .path("/")
                     .maxAge(86400)
