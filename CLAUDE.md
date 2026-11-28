@@ -8,6 +8,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Always state assumptions and tradeoffs before coding non-trivial changes
 - Keep changes surgical: touch only files needed for the request, match existing patterns
 
+## Paths
+
+- **AI Vault**: `~/aiVault` — local AI reference/resource vault
+
 ## Project Overview
 
 A full-stack ski trip blog. Users create posts with a Lexical rich-text editor, attach photos, and browse trips via maps and charts. Only authenticated users can post.

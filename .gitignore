@@ -46,5 +46,4 @@ AGENTS.md
 
 it-goes-roadmap.md
 
-# Local backend secrets (loaded by ig_api via spring.config.import)
 .env
