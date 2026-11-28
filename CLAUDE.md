@@ -49,6 +49,7 @@ Environment variables:
 - `BACKEND_URL` — backend base URL for the Next.js rewrite (default: `http://localhost:8080`)
 - `CORS_ALLOWED_ORIGINS` — allowed origins for Spring Security CORS filter (default: `http://localhost:3000`)
 - `NEXT_PUBLIC_MAPBOX_TOKEN` — Mapbox GL token (put in `ig_ui/.env.local`)
+- `JWT_SECRET` — **required** by the backend; base64 HMAC key (`openssl rand -base64 32`). Locally it lives in `ig_api/.env` (git-ignored, auto-loaded); a real env var overrides it. Never commit it.
 
 ### Backend Structure
 
