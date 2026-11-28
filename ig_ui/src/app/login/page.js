@@ -47,9 +47,6 @@ export default function LoginPage() {
         return;
       }
 
-      localStorage.setItem("username", resData.username || "Unknown username");
-      localStorage.setItem("name", resData.firstName || "User");
-
       router.push("/");
       router.refresh();
     } catch (err) {
