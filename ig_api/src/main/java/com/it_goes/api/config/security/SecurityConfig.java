@@ -64,6 +64,10 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // CSRF tokens are disabled deliberately. The API is stateless (no server session) and the JWT
+        // lives in an HttpOnly, SameSite=Lax cookie, so browsers won't attach it to cross-site POST/PUT/
+        // PATCH/DELETE requests. WriteOriginFilter also rejects trip/image/location/ski-day writes whose
+        // Origin isn't in CORS_ALLOWED_ORIGINS.
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults()) // uses the corsConfigurationSource bean below
                 // Defaults already send nosniff, X-Frame-Options: DENY, Cache-Control, and HSTS (over HTTPS).
