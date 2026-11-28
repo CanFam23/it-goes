@@ -57,7 +57,6 @@ public class AuthController {
             logger.info("User authenticated: {}", loginRequest.getUsername());
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
-            logger.info(authentication.toString());
             final String jwt = jwtUtils.generateJwtToken(authentication);
 
             if (jwt == null || jwt.isEmpty()) {
