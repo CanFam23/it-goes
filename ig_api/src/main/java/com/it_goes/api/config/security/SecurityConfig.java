@@ -69,7 +69,6 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth ->
                         auth.requestMatchers("/auth/**", "/health").permitAll()
-                                .requestMatchers("/test/**").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/getTrips", "/getTrip", "/getAllTripFeatureRoutes",
                                         "/getDaysSkied", "/getDaysSkiedLocation",
                                         "/trips", "/trips/*", "/trips/*/images", "/locations", "/locations/options", "/images",
