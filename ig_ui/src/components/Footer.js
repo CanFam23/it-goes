@@ -2,9 +2,9 @@ import { FaYoutube, FaTiktok, FaInstagram } from "react-icons/fa";
 
 // Platforms and their icons
 const socialIcons = {
-  "YouTube": <FaYoutube size="2rem" className=""/>,
-  "Instagram": <FaInstagram size="2rem" className=""/>,
-  "Tiktok": <FaTiktok size="2rem" className=""/>,
+  "YouTube": <FaYoutube size={32} className=""/>,
+  "Instagram": <FaInstagram size={32} className=""/>,
+  "Tiktok": <FaTiktok size={32} className=""/>,
 }
 
 export default function Footer(props) {
