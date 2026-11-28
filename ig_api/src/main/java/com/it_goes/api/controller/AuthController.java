@@ -8,6 +8,7 @@ import com.it_goes.api.payload.request.LoginRequest;
 import com.it_goes.api.payload.request.SignupRequest;
 import com.it_goes.api.payload.response.UserDataResponse;
 import com.it_goes.api.payload.response.MessageResponse;
+import com.it_goes.api.service.AuthRateLimiter;
 import com.it_goes.api.service.UserService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -40,12 +41,20 @@ public class AuthController {
     @Autowired
     JwtUtils jwtUtils;
 
+    @Autowired
+    AuthRateLimiter authRateLimiter;
+
     /** Secure by default; set auth.cookie.secure=false only for local HTTP dev. */
     @Value("${auth.cookie.secure:true}")
     boolean secureCookie;
 
     @PostMapping("/signin")
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+        final AuthRateLimiter.Decision limit = authRateLimiter.tryConsumeSignin(loginRequest.getUsername());
+        if (!limit.allowed()) {
+            logger.warn("Sign-in rate limit hit for username: {}", loginRequest.getUsername());
+            return tooManyRequests(limit);
+        }
 
         try {
             final Authentication authentication = authenticationManager.authenticate(
@@ -99,6 +108,11 @@ public class AuthController {
 
     @PostMapping("/signup")
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
+        final AuthRateLimiter.Decision limit = authRateLimiter.tryConsumeSignup(signUpRequest.getEmail());
+        if (!limit.allowed()) {
+            logger.warn("Sign-up rate limit hit for email: {}", signUpRequest.getEmail());
+            return tooManyRequests(limit);
+        }
 
         if (!signUpRequest.getPassword().equals(signUpRequest.getConfirmPassword())) {
             logger.warn("registerUser: Passwords do not match");
@@ -123,6 +137,12 @@ public class AuthController {
         logger.info("registerUser: Created new user with id #{}", newUser.getId());
 
         return ResponseEntity.ok(new MessageResponse("User registered successfully!"));
+    }
+
+    private static ResponseEntity<MessageResponse> tooManyRequests(AuthRateLimiter.Decision limit) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(limit.retryAfterSeconds()))
+                .body(new MessageResponse("Too many attempts. Try again in " + limit.retryAfterSeconds() + " seconds."));
     }
 
     @GetMapping("/protected")

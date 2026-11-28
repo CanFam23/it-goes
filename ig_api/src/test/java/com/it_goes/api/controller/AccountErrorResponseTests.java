@@ -1,5 +1,6 @@
 package com.it_goes.api.controller;
 
+import com.it_goes.api.service.AuthRateLimiter;
 import com.it_goes.api.service.UserService;
 import com.it_goes.api.util.exception.AccountRequestException;
 import com.it_goes.api.util.exception.GlobalExceptionHandler;
@@ -28,6 +29,7 @@ class AccountErrorResponseTests {
         userService = mock(UserService.class);
         AuthController authController = new AuthController();
         ReflectionTestUtils.setField(authController, "userService", userService);
+        ReflectionTestUtils.setField(authController, "authRateLimiter", new AuthRateLimiter());
         mvc = MockMvcBuilders.standaloneSetup(authController, new AccessCodeController(userService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
