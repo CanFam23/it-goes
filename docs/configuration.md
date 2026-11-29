@@ -17,10 +17,22 @@ Shared config is in `ig_api/src/main/resources/application.yml`. Values come fro
 | `IMAGES_BUCKET` | no | `it-goes` | S3 bucket for uploads. |
 | `IMAGES_REGION` | no | `us-east-2` | That bucket's region. The S3 clients use this instead of the AWS profile's region. |
 | `IMAGES_BASE_URL` | no | `https://d1dzvxab0ym7or.cloudfront.net` | Public CloudFront host that serves the bucket's images. |
+| `LOGGING_STRUCTURED_FORMAT_CONSOLE` | no | unset (text) | Set `ecs` for one JSON object per log line in production. JSON lines include `requestId` and `userId` as fields. |
 
 AWS credentials are not app settings. They resolve through the SDK's default chain (env vars, `~/.aws`, or an instance/task role).
 
 Optional local overrides can go in the git-ignored `application.properties` next to `application.yml`; it takes precedence over the YAML.
+
+### Logging
+
+- **Request IDs:** every API request gets a request ID, sent back as the `X-Request-Id` response header. An incoming `X-Request-Id` of 8 to 64 letters, digits, or dashes is kept; any other value is replaced. Text logs show it in brackets on each line, and JSON logs carry it as `requestId`.
+- **Access log:** one INFO line per request with method, path (no query string), status, time in ms, and user ID (or `anonymous`). Health checks are not logged.
+- **Writes:** trips, ski days, locations, and image uploads are logged at INFO with user and object IDs.
+- **No personal data:** logs never contain usernames, emails, or names; users appear only as IDs.
+- **Errors:** unexpected errors are logged at ERROR with the method, path, and stack trace. Attempts to change another user's data log a WARN.
+- **Expected client errors:** bad input, 404s, expired tokens, and anonymous 401s log at DEBUG or INFO only.
+- **Frontend:** server-side page fetches that fail log to the Next.js server output, with the API's request ID. Nothing is logged to visitors' browsers.
+- **Debugging locally:** set `LOGGING_LEVEL_COM_IT_GOES_API=DEBUG` to see the DEBUG lines.
 
 ## Frontend (`ig_ui`)
 
@@ -51,6 +63,7 @@ Settings:
 - [ ] `IMAGES_*` match between the API and the frontend build.
 - [ ] The production frontend origin is added to the S3 bucket's CORS rules (browser `PUT`).
 - [ ] The API's AWS credentials are scoped to the bucket and the object operations it uses.
+- [ ] `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` is set, so the log service gets JSON lines.
 
 Smoke checks on the deployed instance:
 

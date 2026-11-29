@@ -2,6 +2,9 @@ openapi: 3.0.3
 info:
   title: It Goes trip API
   version: 1.0.0
+  description: >-
+    Every response carries an `X-Request-Id` header matching the API's log lines. A client may
+    send its own `X-Request-Id` (8 to 64 letters, digits, or dashes); other values are replaced.
 servers:
   - url: http://localhost:8080/api
 paths:
