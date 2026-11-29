@@ -22,7 +22,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    @GetMapping("getDaysSkied")
+    @GetMapping("stats/days-skied")
     public ResponseEntity<List<FirstNameDaysYear>> getDaysSkied(
             @RequestParam(name="year", required = false) Integer year
     ){
@@ -37,7 +37,7 @@ public class UserController {
         return ResponseEntity.ok(firstNameDays);
     }
 
-    @GetMapping("getDaysSkiedLocation")
+    @GetMapping("stats/days-skied/locations")
     public ResponseEntity<List<FirstNameDaysLocationYear>> getDaysSkiedLocation(
             @RequestParam(name="year", required = false) Integer year
     ){

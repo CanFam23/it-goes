@@ -14,7 +14,7 @@ test("trip detail read uses its id and preserves an absent route", async () => {
         headers: { "content-type": "application/json" },
       });
     });
-    assert.equal(requestedUrl, "http://api.example:8080/api/getTrip?id=7");
+    assert.equal(requestedUrl, "http://api.example:8080/api/trips/7");
     assert.equal(trip.route, null);
   } finally {
     if (previous === undefined) delete process.env.BACKEND_URL;

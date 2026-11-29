@@ -1,7 +1,13 @@
 import { getPublicJson } from "./publicApi.mjs";
 
-export async function getDaysSkied(route, year) {
-  if (route !== "getDaysSkied" && route !== "getDaysSkiedLocation") {
+const ROUTES = {
+  total: "stats/days-skied",
+  byLocation: "stats/days-skied/locations",
+};
+
+export async function getDaysSkied(kind, year) {
+  const route = ROUTES[kind];
+  if (!route) {
     throw new Error("Invalid statistics route.");
   }
   const path = year != null

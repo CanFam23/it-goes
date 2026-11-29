@@ -246,6 +246,36 @@ paths:
                     items:
                       type: object
                       description: GeoJSON Feature with trip properties and LineString geometry
+  /stats/days-skied:
+    get:
+      summary: Days skied per person
+      description: Counts distinct calendar days per person, combining trip participation and manual ski-day logs.
+      parameters:
+        - { name: year, in: query, required: false, description: Calendar year the season starts in (Oct 1 to Sep 30); omit for all time, schema: { type: integer } }
+      responses:
+        '200':
+          description: One row per person; empty when nothing matches
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DaysSkied' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /stats/days-skied/locations:
+    get:
+      summary: Days skied per person and location
+      description: Counts distinct (day, location) pairs, so one person's location rows can sum to more than their total.
+      parameters:
+        - { name: year, in: query, required: false, description: Calendar year the season starts in (Oct 1 to Sep 30); omit for all time, schema: { type: integer } }
+      responses:
+        '200':
+          description: One row per person and location; empty when nothing matches
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DaysSkiedLocation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 components:
   responses:
     BadRequest:
@@ -259,6 +289,21 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    DaysSkied:
+      type: object
+      required: [firstName, daysSkied]
+      properties:
+        firstName: { type: string }
+        daysSkied: { type: integer }
+        year: { type: integer, nullable: true, description: Season start year; null for all-time totals }
+    DaysSkiedLocation:
+      type: object
+      required: [firstName, daysSkied, location]
+      properties:
+        firstName: { type: string }
+        daysSkied: { type: integer }
+        location: { type: string }
+        year: { type: integer, nullable: true, description: Season start year; null for all-time totals }
     Season:
       type: object
       required: [id, startDate, endDate, label]

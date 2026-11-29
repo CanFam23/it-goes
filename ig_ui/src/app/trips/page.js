@@ -48,8 +48,8 @@ export default async function Page({ searchParams }) {
   try {
     [{trips, totalPages}, daysSkiedLocation, daysSkied] = await Promise.all([
       getTrips({pageSize, pageNum: page, seasonId}),
-      getDaysSkied("getDaysSkiedLocation", statsYear),
-      getDaysSkied("getDaysSkied", statsYear),
+      getDaysSkied("byLocation", statsYear),
+      getDaysSkied("total", statsYear),
     ]);
   } catch {
     return <ErrorMessage message="Unable to load trips or stats. Please try again shortly." />;

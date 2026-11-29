@@ -39,16 +39,16 @@ class PublicReadPathTests {
 
     @Test
     void anonymousCanReadPublicEndpoints() throws Exception {
-        when(tripService.getTripSummaries(3, 0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 3), 0));
+        when(tripService.getTripSummaries(5, 0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 5), 0));
         when(userService.getDaysSkied(null)).thenReturn(List.of());
         when(userService.getDaysSkiedEachLocation(null)).thenReturn(List.of());
         when(tripService.getAllTripFeatureRoutes(null)).thenReturn(new ObjectMapper().readTree("{\"type\":\"FeatureCollection\",\"features\":[]}"));
-        mvc.perform(get("/getTrips")).andExpect(status().isOk())
+        mvc.perform(get("/trips")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.trips").isEmpty())
                 .andExpect(jsonPath("$.numPages").value(0));
-        mvc.perform(get("/getDaysSkied")).andExpect(status().isOk());
-        mvc.perform(get("/getDaysSkiedLocation")).andExpect(status().isOk());
-        mvc.perform(get("/getAllTripFeatureRoutes")).andExpect(status().isOk());
+        mvc.perform(get("/stats/days-skied")).andExpect(status().isOk());
+        mvc.perform(get("/stats/days-skied/locations")).andExpect(status().isOk());
+        mvc.perform(get("/trips/routes")).andExpect(status().isOk());
     }
 
     @Test
@@ -59,7 +59,7 @@ class PublicReadPathTests {
                 new String[]{"friend"}, null, new double[]{-111.4, 45.3},
                 "https://example.com/cover.jpg", "Author Name", new String[]{"Friend Name"}));
 
-        mvc.perform(get("/getTrip?id=7"))
+        mvc.perform(get("/trips/7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7))
                 .andExpect(jsonPath("$.imageURL").value("https://example.com/cover.jpg"))
@@ -74,25 +74,25 @@ class PublicReadPathTests {
                 .content("{\"email\":\"friend@example.com\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Authentication required."));
-        mvc.perform(post("/getTrips"))
+        mvc.perform(post("/trips"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void badPageAndMissingTripReturnJsonMessages() throws Exception {
-        mvc.perform(get("/getTrips?pageNum=oops"))
+        mvc.perform(get("/trips?page=oops"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
         when(tripService.getTrip(999L)).thenThrow(new NotFoundException("Trip with ID #999 not found"));
-        mvc.perform(get("/getTrip?id=999"))
+        mvc.perform(get("/trips/999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Trip with ID #999 not found"));
-        mvc.perform(get("/getTrip?id=invalid"))
+        mvc.perform(get("/trips/invalid"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void canonicalTripReadsMatchLegacyRoutes() throws Exception {
+    void canonicalTripReadsWork() throws Exception {
         when(tripService.getTripSummaries(5, 0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 5), 0));
         when(tripService.getTrip(7L)).thenReturn(new TripDto(
                 7L, "A trip", "A good day", "Big Sky", "Montana",
@@ -112,12 +112,15 @@ class PublicReadPathTests {
         mvc.perform(get("/trips/routes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("FeatureCollection"));
-        mvc.perform(get("/getTrips?pageNum=0&pageSize=5"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numPages").value(0));
-        mvc.perform(get("/getTrip?id=7"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(7));
+    }
+
+    @Test
+    void retiredAliasesAreGone() throws Exception {
+        // Unmapped paths fall through to anyRequest().authenticated(), so anonymous callers get 401.
+        for (String path : List.of("/getTrips", "/getTrip?id=7", "/getAllTripFeatureRoutes",
+                "/getDaysSkied", "/getDaysSkiedLocation")) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        }
     }
 
     @Test

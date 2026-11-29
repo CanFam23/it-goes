@@ -1,7 +1,7 @@
 import { getPublicJson } from "./publicApi.mjs";
 
 export function getTrip(id, fetcher = fetch) {
-  return getPublicJson(`getTrip?id=${encodeURIComponent(id)}`, fetcher);
+  return getPublicJson(`trips/${encodeURIComponent(id)}`, fetcher);
 }
 
 export function tripRouteCollection(trip) {

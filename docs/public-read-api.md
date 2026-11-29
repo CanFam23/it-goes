@@ -10,18 +10,21 @@ The canonical trip reads are:
 | `GET /api/trips/1` | One trip detail object with the fields listed below. |
 | `GET /api/trips/routes` | A GeoJSON FeatureCollection with a `features` array. |
 
-Trips are ordered by trip date descending, then ID descending, so pagination is stable when dates match. Invalid parameters return `400`, missing trips return `404`, and errors use `{"message":"..."}`. See [OpenAPI](openapi.yaml) for schemas and examples. The old GET paths below remain as aliases while the frontend migrates.
+Trips are ordered by trip date descending, then ID descending, so pagination is stable when dates match. Invalid parameters return `400`, missing trips return `404`, and errors use `{"message":"..."}`. For no trips, `/trips` returns `200` with `{"trips":[],"numPages":0}`; for no routes, `/trips/routes` returns an empty `features` array. See [OpenAPI](openapi.yaml) for schemas and examples.
 
-| Request | Successful response shape |
+Trip detail (`GET /api/trips/1`) example: `{"id":1,"title":"...","desc":"...","locationName":"...","stateCountry":"...","dateOfTrip":"2025-01-01","datePosted":"2025-01-02","dateUpdated":"2025-01-02","authorUsername":"nick","peopleInvolved":["nick","friend"],"route":null,"location":[-111.4,45.3],"imageURL":"...","authorName":"Nick Clouse","companionNames":["Friend Name"]}`. `route` is a GeoJSON LineString when present. The name list excludes the author.
+
+The stats reads are:
+
+| Request | Response |
 | --- | --- |
-| `GET /api/getTrips?pageSize=3&pageNum=0` | `{"trips":[{"id":1,"title":"...","desc":"...","locationName":"...","stateCountry":"...","dateOfTrip":"2025-01-01","imageURL":"..."}],"numPages":1}` |
-| `GET /api/getTrip?id=1` | `{"id":1,"title":"...","desc":"...","locationName":"...","stateCountry":"...","dateOfTrip":"2025-01-01","datePosted":"2025-01-02","dateUpdated":"2025-01-02","authorUsername":"nick","peopleInvolved":["nick","friend"],"route":null,"location":[-111.4,45.3],"imageURL":"...","authorName":"Nick Clouse","companionNames":["Friend Name"]}`. `route` is a GeoJSON LineString when present. The name list excludes the author. |
-| `GET /api/getAllTripFeatureRoutes` | `{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":1,"title":"...","date":"2025-01-01","locationName":"...","distance":1.2,"elevation":500},"geometry":{"type":"LineString","coordinates":[[-111.4,45.3]]}}]}` |
-| `GET /api/getDaysSkied?year=2024` | `[ {"firstName":"...","daysSkied":2,"year":2024} ]` |
-| `GET /api/getDaysSkiedLocation?year=2024` | `[ {"firstName":"...","daysSkied":2,"location":"...","year":2024} ]` |
+| `GET /api/stats/days-skied?year=2024` | `[ {"firstName":"...","daysSkied":2,"year":2024} ]` |
+| `GET /api/stats/days-skied/locations?year=2024` | `[ {"firstName":"...","daysSkied":2,"location":"...","year":2024} ]` |
 
-For no trips, `getTrips` returns `200` with `{"trips":[],"numPages":0}`. For no routes, `getAllTripFeatureRoutes` returns `200` with an empty `features` array. Stats endpoints return an empty array when no data matches. `pageNum` is zero based and must be nonnegative. `pageSize` must be between 1 and 5. Invalid parameters return `400` with `{"message":"..."}`; a missing trip returns `404` with the same error shape. Unauthenticated writes return `401` with `{"message":"Authentication required."}`. The API keeps these paths until callers migrate in a later roadmap step.
+`year` is the calendar year the season starts in (the October 1 to September 30 season); omit it for all-time totals. Both return an empty array when no data matches.
+
+The old aliases (`/getTrips`, `/getTrip`, `/getAllTripFeatureRoutes`, `/getDaysSkied`, `/getDaysSkiedLocation`) were removed on 2026-11-29. Unauthenticated requests to any unmapped path, including those, return `401` with `{"message":"Authentication required."}`.
 
 ## Local database setup
 
-Create an empty PostgreSQL database with PostGIS available to the database user. Flyway creates the PostGIS extension and application tables on first start; Hibernate validates the result on every start. The database user needs permission to create the extension, or a database administrator must install PostGIS first. Set the local datasource and JWT values in the Git-ignored `ig_api/src/main/resources/application.properties`, with `spring.jpa.hibernate.ddl-auto=validate`. Start with the `dev` profile to add demo data only when all application tables are empty. Restarting with `dev` keeps those rows; without `dev`, no demo data is added. Never use `create-drop` after storing data you want to keep.
+Create an empty PostgreSQL database with PostGIS available to the database user. Flyway creates the PostGIS extension and application tables on first start; Hibernate validates the result on every start. The database user needs permission to create the extension, or a database administrator must install PostGIS first. Set the datasource credentials and JWT key in the Git-ignored `ig_api/.env` (see [Configuration](configuration.md)); `ddl-auto=validate` is already set in `application.yml`. Start with the `dev` profile to add demo data only when all application tables are empty. Restarting with `dev` keeps those rows; without `dev`, no demo data is added. Never use `create-drop` after storing data you want to keep.

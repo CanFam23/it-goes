@@ -58,23 +58,6 @@ public class TripController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("getTrips")
-    public ResponseEntity<TripPageDto> getTrips(
-            @RequestParam(defaultValue = "3",name = "pageSize") int pageSize,
-            @RequestParam(defaultValue = "0",name = "pageNum") int pageNum
-    ){
-        if (pageSize < TripService.MIN_NUM_TRIPS || pageSize > TripService.MAX_NUM_TRIPS || pageNum < 0) {
-            throw new IllegalArgumentException("Invalid trip page or size.");
-        }
-        final Page<TripSummaryDto> recentTrips = tripService.getTripSummaries(pageSize, pageNum, null);
-
-        final List<TripSummaryDto> recentTripsList = recentTrips.getContent();
-
-        logger.info("getTrips: (pageSize: {}, pageNum: {}) Found {} recent trips.", pageSize, pageNum, recentTripsList.size());
-
-        return ResponseEntity.ok(new TripPageDto(recentTripsList, recentTrips.getTotalPages()));
-    }
-
     @GetMapping("trips")
     public ResponseEntity<TripPageDto> getTripsCanonical(
             @RequestParam(defaultValue = "0") int page,
@@ -88,26 +71,11 @@ public class TripController {
         return ResponseEntity.ok(new TripPageDto(trips.getContent(), trips.getTotalPages()));
     }
 
-    @GetMapping("getTrip")
-    public ResponseEntity<TripDto> getTrip(
-        @RequestParam(name="id") long id
-    ){
-        final TripDto trip = tripService.getTrip(id);
-
-        logger.info("getTrip: Found trip with (id: {})", id);
-
-        return ResponseEntity.ok(trip);
-    }
-
     @GetMapping("trips/{id}")
     public ResponseEntity<TripDto> getTripCanonical(@PathVariable long id) {
-        return getTrip(id);
-    }
-
-    @GetMapping("getAllTripFeatureRoutes")
-    public ResponseEntity<JsonNode> getAllTripRoutesFeatures(){
-        logger.info("getAllTripRoutesFeatures: Getting all trip routes and features");
-        return ResponseEntity.ok(tripService.getAllTripFeatureRoutes(null));
+        final TripDto trip = tripService.getTrip(id);
+        logger.info("getTrip: Found trip with (id: {})", id);
+        return ResponseEntity.ok(trip);
     }
 
     @GetMapping("trips/routes")
