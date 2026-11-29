@@ -10,6 +10,7 @@ import com.it_goes.api.jpa.repo.ImageRepository;
 import com.it_goes.api.jpa.repo.ImageUploadIntentRepository;
 import com.it_goes.api.jpa.repo.TripRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -39,6 +40,11 @@ class TripImageServiceTests {
     @Mock S3Presigner presigner;
     @Mock S3Client s3;
     private final ObjectMapper mapper = new ObjectMapper();
+
+    @BeforeAll
+    static void imageHost() {
+        ImageService.setBaseUrl("https://images.example.test");
+    }
 
     private TripImageService service() {
         return new TripImageService(images, intents, trips, users, presigner, s3, "it-goes");

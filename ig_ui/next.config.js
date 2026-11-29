@@ -2,7 +2,9 @@
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
 
 const isDev = process.env.NODE_ENV !== "production";
-const CLOUDFRONT = "https://d1dzvxab0ym7or.cloudfront.net";
+// Public image host (CloudFront). Must match the API's images.base-url.
+const CLOUDFRONT = (process.env.IMAGES_BASE_URL || "https://d1dzvxab0ym7or.cloudfront.net").replace(/\/+$/, "");
+const CLOUDFRONT_HOST = new URL(CLOUDFRONT).hostname;
 
 // Enforced in dev so violations break loudly (and show in every browser's console);
 // report-only in prod until we're confident, then switch prod to "Content-Security-Policy" too.
@@ -43,7 +45,7 @@ module.exports = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'd1dzvxab0ym7or.cloudfront.net',
+        hostname: CLOUDFRONT_HOST,
         pathname: '/**',
       },
     ],

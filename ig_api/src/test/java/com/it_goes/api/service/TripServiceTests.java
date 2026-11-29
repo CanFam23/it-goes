@@ -49,6 +49,7 @@ public class TripServiceTests {
 
     @BeforeAll
     static void setUp(){
+        ImageService.setBaseUrl("https://images.example.test");
         user = new User("test","test@test.com","hash",
                 "john","doe",new Image("key","name"));
         location = new Location("test mtn", State.MT, Country.US);

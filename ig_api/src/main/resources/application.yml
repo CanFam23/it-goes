@@ -5,3 +5,9 @@ spring:
 server:
   servlet:
     context-path: /api
+# S3 bucket, its region, and the public CloudFront host that serves its images.
+# Override per environment with IMAGES_BUCKET / IMAGES_REGION / IMAGES_BASE_URL.
+images:
+  bucket: ${IMAGES_BUCKET:it-goes}
+  region: ${IMAGES_REGION:us-east-2}
+  base-url: ${IMAGES_BASE_URL:https://d1dzvxab0ym7or.cloudfront.net}

@@ -60,7 +60,7 @@ public class TripImageService {
     public TripImageService(ImageRepository images, ImageUploadIntentRepository intents,
                             TripRepository trips, UserRepository users,
                             S3Presigner presigner, S3Client s3,
-                            @Value("${images.bucket:it-goes}") String bucket) {
+                            @Value("${images.bucket}") String bucket) {
         this.images = images;
         this.intents = intents;
         this.trips = trips;
