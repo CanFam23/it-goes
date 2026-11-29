@@ -5,6 +5,36 @@ info:
 servers:
   - url: http://localhost:8080/api
 paths:
+  /health:
+    get:
+      summary: Liveness check
+      description: The process is up and serving requests. Does not touch the database.
+      responses:
+        '200':
+          description: Always UP while the API is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [UP] }
+                  time: { type: string, format: date-time }
+                  message: { type: string }
+  /health/ready:
+    get:
+      summary: Readiness check
+      description: Borrows a database connection and validates it, with a 3 second limit on the whole check. Use this for load balancer or orchestrator readiness probes.
+      responses:
+        '200':
+          description: Database reachable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Readiness' }
+        '503':
+          description: Database unreachable or the check timed out; no error details are returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Readiness' }
   /seasons:
     get:
       summary: List all seasons, newest first
@@ -289,6 +319,12 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    Readiness:
+      type: object
+      required: [status, time]
+      properties:
+        status: { type: string, enum: [UP, DOWN] }
+        time: { type: string, format: date-time }
     DaysSkied:
       type: object
       required: [firstName, daysSkied]

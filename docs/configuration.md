@@ -55,6 +55,7 @@ Settings:
 Smoke checks on the deployed instance:
 
 - [ ] The API starts and Flyway reports the schema validated.
+- [ ] `GET /api/health/ready` returns `200` (use it for the host's readiness/health probe; `/api/health` is liveness only and never checks the database).
 - [ ] Anonymous visitors can load home, trips, a trip page, map, and gallery.
 - [ ] Sign-in sets the auth cookie with `Secure` and `HttpOnly`, and the session survives a reload.
 - [ ] A signed-in author can upload a photo (browser `PUT` to S3 succeeds) and it then displays through CloudFront.

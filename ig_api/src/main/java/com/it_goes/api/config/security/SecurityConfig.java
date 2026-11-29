@@ -78,7 +78,7 @@ public class SecurityConfig {
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers("/auth/**", "/health").permitAll()
+                        auth.requestMatchers("/auth/**", "/health", "/health/ready").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/stats/days-skied", "/stats/days-skied/locations",
                                         "/trips", "/trips/*", "/trips/*/images", "/locations", "/locations/options", "/images",
                                         "/seasons").permitAll()
