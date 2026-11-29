@@ -86,6 +86,19 @@ Some backend tests skip unless their dependencies are available:
 - The Testcontainers tests (`ApiApplicationTests`, `SkiDayCountingTests`) need Docker running.
 - The Postgres transaction tests (`TripCreationTransactionTests`, `TripEditPersistenceTests`) run only when `IT_GOES_TX_TEST_DB_URL` and `IT_GOES_TX_TEST_DB_USER` (and `IT_GOES_TX_TEST_DB_PASSWORD` if the role has one) point at a **disposable** PostGIS database, because they write to it.
 
+## 6. Smoke test
+
+`npm run smoke` (in `ig_ui/`) runs the app end to end in a real browser (Playwright, Chromium) against a throwaway stack:
+
+1. creates a scratch database and role (as your local Postgres superuser, via `psql -d postgres`), with the `dev` demo data;
+2. runs the API jar on port 8081 and a production build of the UI on port 3101 (built into `.next-smoke`, so a running `next dev` is unaffected);
+3. checks that a visitor can browse home, trips, a trip page, the map, the gallery, and About without CSP violations or page errors, and that a demo user can sign in and publish a trip;
+4. stops only the processes it started and drops the scratch database.
+
+It never touches your `it_goes` database or servers on 8080/3000. First time only: `npx playwright install chromium`. Ports can be changed with `SMOKE_API_PORT` and `SMOKE_UI_PORT`.
+
+`npm run smoke -- --with-uploads` also uploads a photo to the real S3 bucket, checks it shows in the gallery through CloudFront, and deletes the uploaded object afterwards. It needs AWS credentials for the upload-scoped user, and the bucket's CORS rule must allow `PUT` from `http://localhost:3101` (an administrator adds that origin once).
+
 ## Troubleshooting
 
 - **`password authentication failed` or `no password supplied`:** `DB_USERNAME`/`DB_PASSWORD` in `ig_api/.env` don't match the role, or `.env` is missing. Run the API from `ig_api/` so it finds `.env`.

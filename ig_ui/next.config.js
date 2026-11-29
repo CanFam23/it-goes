@@ -37,6 +37,8 @@ const securityHeaders = [
 ];
 
 module.exports = {
+  // The smoke test builds into its own folder so it never clobbers a running `next dev` (.next).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   async rewrites() {
     return [{source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*`}];
   },

@@ -15,6 +15,9 @@
 
 # next.js
 /.next/
+/.next-smoke/
+/test-results/
+/playwright-report/
 /out/
 
 # production
