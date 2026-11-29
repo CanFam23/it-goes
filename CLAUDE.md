@@ -54,6 +54,8 @@ Environment variables:
 - `CORS_ALLOWED_ORIGINS` — allowed origins for Spring Security CORS filter (default: `http://localhost:3000`)
 - `NEXT_PUBLIC_MAPBOX_TOKEN` — Mapbox GL token (put in `ig_ui/.env.local`)
 - `JWT_SECRET` — **required** by the backend; base64 HMAC key (`openssl rand -base64 32`). Locally it lives in `ig_api/.env` (git-ignored, auto-loaded); a real env var overrides it. Never commit it.
+- `DB_USERNAME` / `DB_PASSWORD` — **required** by the backend; Postgres credentials for the non-superuser app role (`it_goes_app` locally, in `ig_api/.env`). `DB_URL` overrides the JDBC URL (default: `jdbc:postgresql://localhost:5432/it_goes`). Local Postgres requires passwords for TCP connections (`scram-sha-256`).
+- `IMAGES_BUCKET` / `IMAGES_REGION` / `IMAGES_BASE_URL` — S3 bucket, its region, and the public CloudFront host (defaults in `ig_api/src/main/resources/application.yml`: `it-goes`, `us-east-2`, the current distribution). `IMAGES_BASE_URL` is also read by `ig_ui/next.config.js` (CSP `img-src`, `next/image` host) — keep the two in sync.
 
 ### Backend Structure
 
