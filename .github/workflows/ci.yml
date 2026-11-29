@@ -56,3 +56,53 @@ jobs:
       - run: npm run test
       # No backend is needed: every page is dynamic, so the build never calls the API.
       - run: npm run build
+
+  smoke:
+    name: Smoke test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # The smoke script's psql calls read these. The scratch role, its password, and the JWT key
+    # are generated per run, so no secrets are needed. Upload checks stay out of automatic runs.
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    defaults:
+      run:
+        working-directory: ig_ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ig_ui/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # No Mapbox token here, so maps render the "Map unavailable" placeholder.
+      - run: npm run smoke
+      - name: Upload smoke artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-artifacts
+          path: |
+            ig_ui/test-results
+            /tmp/it-goes-smoke-*/*.log
+          retention-days: 7
