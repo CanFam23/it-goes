@@ -8,14 +8,14 @@ import {useEffect, useRef, useState} from "react";
 export default function Navbar(props) {
   const linksContent = Object.entries(props.links).map(([key, link]) => key === "Post" ? (
     <PostMenu key={key} />
+  ) : key === "Log out" ? (
+    <LogoutButton key={key} className="font-anon font-bold text-2xl lg:text-3xl text-nowrap mt-auto mb-2 ml-auto mr-4 flex flex-nowrap" />
   ) : (
     <Link
       href={link}
       key={key}
-      // /logout clears the session on GET; a production prefetch would sign the user out.
-      prefetch={key === "Log out" ? false : null}
       className={`font-anon font-bold text-2xl lg:text-3xl text-nowrap mt-auto mb-2 hover:underline ${
-        ["Log in","Log out"].includes(key) ? "ml-auto mr-4 flex flex-nowrap" : ""
+        key === "Log in" ? "ml-auto mr-4 flex flex-nowrap" : ""
       }`} // Last link (Login / Logout) gets pushed to right
     >
       {key}
@@ -60,11 +60,12 @@ function Hamburger(props) {
   // Make HTML with links
   const linksContent = Object.entries(props.links).map(([key, link]) => key === "Post" ? (
     <PostMenu key={key} mobile onNavigate={() => props.setDisplay(false)} />
+  ) : key === "Log out" ? (
+    <LogoutButton key={key} className="font-anon font-bold text-2xl text-nowrap py-2 pr-15" />
   ) : (
     <Link
       href={link}
       key={key}
-      prefetch={key === "Log out" ? false : null}
       className="font-anon font-bold text-2xl text-nowrap py-2 pr-15 hover:underline"
     >
       {key}
@@ -88,6 +89,15 @@ function Hamburger(props) {
         {linksContent}
       </nav>
     </>
+  );
+}
+
+// Logout is a POST form (see app/logout/route.js), styled like the nav links.
+function LogoutButton({className}) {
+  return (
+    <form action="/logout" method="post" className={className}>
+      <button type="submit" className="cursor-pointer text-left hover:underline">Log out</button>
+    </form>
   );
 }
 

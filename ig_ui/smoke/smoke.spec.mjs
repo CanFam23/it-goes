@@ -67,7 +67,7 @@ test("a demo user can sign in and publish a trip", async ({ page }) => {
   await page.locator("#password").fill(DEMO_USER.password);
   await page.getByRole("button", { name: "Log In" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: "Log out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 
   await page.goto("/post/trip");
   await page.getByLabel("Title").fill(title);
@@ -98,6 +98,18 @@ test("a demo user can sign in and publish a trip", async ({ page }) => {
     // The browser actually loaded the image (served through CloudFront via next/image).
     await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
   }
+
+  // A GET to /logout (what a prefetch or a link does) must not end the session.
+  expect((await page.request.get("/logout", { maxRedirects: 0 })).status()).toBe(405);
+  await page.goto("/post/trip");
+  await expect(page).toHaveURL(/\/post\/trip$/);
+
+  // The navbar's Log out button signs out; protected pages then send you to /login.
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await page.goto("/post/trip");
+  await expect(page).toHaveURL(/\/login$/);
 
   expect(problems).toEqual([]);
 });
