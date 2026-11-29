@@ -46,20 +46,6 @@ const loggedInLinks = {
   "Log out": "/logout",
 };
 
-const socialLinks = {
-  YouTube: {
-    "It Goes Productions": "https://www.youtube.com/itgoesproductions",
-  },
-  Instagram: {
-    "nick.clouse": "https://www.instagram.com/nick.clouse",
-    sweatskis: "https://www.instagram.com/sweatskis",
-    "connor.marland": "https://www.instagram.com/connor.marland",
-  },
-  Tiktok: {
-    sweatskis: "https://www.tiktok.com/@bubblebutt69",
-  },
-};
-
 export default async function RootLayout({ children }) {
   const user = await getCurrentUser();
 
@@ -74,7 +60,7 @@ export default async function RootLayout({ children }) {
           {/*<p className="h-lvh"></p>*/}
           {children}
         </main>
-        <Footer links={socialLinks} />
+        <Footer />
       </body>
     </html>
   );

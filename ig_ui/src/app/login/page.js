@@ -111,10 +111,6 @@ export default function LoginPage() {
         >
           {isLoading ? "Loading..." : "Log In"}
         </button>
-
-        <Link href="" className="text-sm hover:underline self-center mt-5">
-          Reset Password
-        </Link>
       </form>
     </section>
   );

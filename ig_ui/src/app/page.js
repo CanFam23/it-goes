@@ -20,19 +20,15 @@ export default async function Home() {
              alt={"Group picture of it goes group"}
              width={1200}
              height={600}
-             className="w-full md:max-w-2/3 place-self-center shadow-md"
+             className="block mx-auto w-full md:max-w-4/5 shadow-md"
       />
       <Title title="About Us"/>
       <div className="bg-background w-full p-5 flex flex-col text-center rounded-m shadow-lg">
         <article>
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
-          incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-          exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure
-          dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
-          Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+          We ski. Sometimes it goes. Sometimes, it ends up here.
         </article>
         <Link
-          href=""
+          href="/about"
           className="text-text-btn bg-bg-btn font-bold border-border-btn
           border-2 rounded-lg p-1 self-center my-5
           transform transition-transform duration-200
