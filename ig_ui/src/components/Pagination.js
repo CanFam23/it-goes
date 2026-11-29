@@ -16,10 +16,8 @@ export default function Pagination({
 
   let validData = true;
 
-  // TODO better error handling
+  // Bad data renders nothing; no console output, since this runs in visitors' browsers.
   if ((!page && page !== 0) || (!pageSize && pageSize !== 0) || (!totalPages && totalPages !== 0) || !basePath) {
-    console.error(`Trip Page: Invalid Pagination Parameters:
-    page ${page}, pageSize ${pageSize}, totalPages ${totalPages} basePath ${basePath}`);
     validData = false;
   }
 

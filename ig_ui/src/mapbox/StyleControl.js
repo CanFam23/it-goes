@@ -35,8 +35,6 @@ class StyleControl {
 
       const selected = e.target.value;
 
-      console.log("Selected:", selected);
-
       // switch styles
       if (selected === "topo") {
         this._map.setLayoutProperty('satellite-base', 'visibility', 'none');
