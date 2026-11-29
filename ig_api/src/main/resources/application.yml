@@ -1,12 +1,32 @@
+# Shared config. Secrets and per-environment values come from env vars; locally
+# they live in ig_api/.env (git-ignored, see .env.example). Full list: docs/configuration.md
 spring:
+  application:
+    name: api
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/it_goes}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
 server:
   servlet:
     context-path: /api
+
+# Base64-encoded HMAC key (>= 256 bits). Required; no default so startup fails if unset.
+jwt:
+  secret: ${JWT_SECRET}
+  expirationMs: 86400000
+
+# Auth cookie is Secure unless explicitly disabled (local HTTP dev sets AUTH_COOKIE_SECURE=false).
+auth:
+  cookie:
+    secure: ${AUTH_COOKIE_SECURE:true}
+
 # S3 bucket, its region, and the public CloudFront host that serves its images.
-# Override per environment with IMAGES_BUCKET / IMAGES_REGION / IMAGES_BASE_URL.
 images:
   bucket: ${IMAGES_BUCKET:it-goes}
   region: ${IMAGES_REGION:us-east-2}

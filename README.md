@@ -66,3 +66,5 @@
 
 ## Documentation
 All documentation can be found in the [docs](/docs/) folder.
+- [Configuration](docs/configuration.md): every setting for the API and UI, and the pre-deploy checklist
+- [OpenAPI contract](docs/openapi.yaml)
