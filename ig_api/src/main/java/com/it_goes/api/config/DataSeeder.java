@@ -12,6 +12,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
+
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -56,13 +59,21 @@ public class DataSeeder {
 
         final Season season2 = new Season(2023);
 
+        // Copy the bundled track to a temp file: inside a packaged jar the resource isn't a
+        // file on disk, so getFile() fails there.
         final Path path;
-        try {
-            path = new ClassPathResource("tracks/4th_july.gpx").getFile().toPath();
+        try (var in = new ClassPathResource("tracks/4th_july.gpx").getInputStream()) {
+            path = Files.createTempFile("seed-route-", ".gpx");
+            Files.copy(in, path, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        final LineString routeData = TripService.toLineString(path);
+        final LineString routeData;
+        try {
+            routeData = TripService.toLineString(path);
+        } finally {
+            try { Files.deleteIfExists(path); } catch (IOException ignored) { }
+        }
 
         sr.save(season);
         sr.save(season2);
