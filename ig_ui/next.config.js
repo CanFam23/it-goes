@@ -5,9 +5,12 @@ const isDev = process.env.NODE_ENV !== "production";
 // Public image host (CloudFront). Must match the API's images.base-url.
 const CLOUDFRONT = (process.env.IMAGES_BASE_URL || "https://d1dzvxab0ym7or.cloudfront.net").replace(/\/+$/, "");
 const CLOUDFRONT_HOST = new URL(CLOUDFRONT).hostname;
+// Browser PUTs to presigned upload URLs go straight to this bucket (virtual-hosted style).
+// Must match the API's images.bucket / images.region.
+const S3_ORIGIN = `https://${process.env.IMAGES_BUCKET || "it-goes"}.s3.${process.env.IMAGES_REGION || "us-east-2"}.amazonaws.com`;
 
-// Enforced in dev so violations break loudly (and show in every browser's console);
-// report-only in prod until we're confident, then switch prod to "Content-Security-Policy" too.
+// Enforced in dev and prod. (Report-only gave Safari no protection, since it ignores report-only
+// without a report-to directive.)
 // 'unsafe-inline' scripts are needed for Next's inline bootstrap without a per-request nonce;
 // 'unsafe-eval' is only needed by the dev server (React Refresh).
 const csp = [
@@ -17,7 +20,7 @@ const csp = [
   `img-src 'self' data: blob: ${CLOUDFRONT} https://*.mapbox.com`,
   "font-src 'self' data:",
   // Mapbox tiles/styles/telemetry, and direct browser PUTs to S3 presigned URLs
-  `connect-src 'self' https://*.mapbox.com https://events.mapbox.com https://*.amazonaws.com${isDev ? " ws:" : ""}`,
+  `connect-src 'self' https://*.mapbox.com https://events.mapbox.com ${S3_ORIGIN}${isDev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
   "child-src blob:",
   "object-src 'none'",
@@ -27,7 +30,7 @@ const csp = [
 ].join("; ");
 
 const securityHeaders = [
-  { key: isDev ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only", value: csp },
+  { key: "Content-Security-Policy", value: csp },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
