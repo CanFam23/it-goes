@@ -12,6 +12,8 @@ export default function Navbar(props) {
     <Link
       href={link}
       key={key}
+      // /logout clears the session on GET; a production prefetch would sign the user out.
+      prefetch={key === "Log out" ? false : null}
       className={`font-anon font-bold text-2xl lg:text-3xl text-nowrap mt-auto mb-2 hover:underline ${
         ["Log in","Log out"].includes(key) ? "ml-auto mr-4 flex flex-nowrap" : ""
       }`} // Last link (Login / Logout) gets pushed to right
@@ -62,6 +64,7 @@ function Hamburger(props) {
     <Link
       href={link}
       key={key}
+      prefetch={key === "Log out" ? false : null}
       className="font-anon font-bold text-2xl text-nowrap py-2 pr-15 hover:underline"
     >
       {key}
