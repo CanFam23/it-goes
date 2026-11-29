@@ -8,7 +8,8 @@ import mapboxgl from "mapbox-gl";
 import DimensionControl from "@/mapbox/DimensionControl";
 import StyleControl from "@/mapbox/StyleControl";
 
-mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+mapboxgl.accessToken = MAPBOX_TOKEN;
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
@@ -47,6 +48,8 @@ export default function Map({routeData, fitRoute = false}) {
   };
 
   useEffect(() => {
+    // Without a token, new mapboxgl.Map throws and takes the whole page down with it.
+    if (!MAPBOX_TOKEN) return;
     mapRef.current = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: 'mapbox://styles/mapbox/outdoors-v12',
@@ -263,6 +266,14 @@ export default function Map({routeData, fitRoute = false}) {
 
     return () => mapRef.current.remove();
   }, [routeData, fitRoute]);
+
+  if (!MAPBOX_TOKEN) {
+    return (
+      <div className="flex h-[600px] items-center justify-center bg-gray-100 text-gray-600">
+        Map unavailable
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-[600px]">
