@@ -106,6 +106,7 @@ public class TripServiceImpl implements TripService{
         }
         if (request.images() != null) tripImages.apply(username, trip, request.images(), request.coverImageId(), request.body());
         Trip saved = tripRepo.saveAndFlush(trip);
+        logger.info("createTrip: User #{} created trip #{}", author.getId(), saved.getId());
         return TripService.toTripDto(saved, request.route());
     }
 
@@ -162,13 +163,16 @@ public class TripServiceImpl implements TripService{
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose uploaded photos for the trip story.");
         }
         tripRepo.saveAndFlush(trip);
+        logger.info("updateTrip: User #{} updated trip #{}", trip.getAuthor().getId(), tripId);
         return getTrip(tripId);
     }
 
     @Override
     @Transactional
     public void deleteTrip(String username, Long tripId) {
-        tripRepo.delete(findAuthorTrip(username, tripId));
+        Trip trip = findAuthorTrip(username, tripId);
+        tripRepo.delete(trip);
+        logger.info("deleteTrip: User #{} deleted trip #{}", trip.getAuthor().getId(), tripId);
     }
 
     private Trip findAuthorTrip(String username, Long tripId) {
@@ -205,19 +209,19 @@ public class TripServiceImpl implements TripService{
     @Transactional(readOnly = true)
     public TripDto getTrip(Long tripId) {
         if (tripId == null) {
-            logger.warn("getTrip: tripId is null");
+            logger.debug("getTrip: tripId is null");
             throw new IllegalArgumentException("Trip id cannot be null");
         }
 
         if (tripId <= 0) {
-            logger.warn("getTrip: tripId {} <= 0", tripId);
+            logger.debug("getTrip: tripId {} <= 0", tripId);
             throw new IllegalArgumentException("Trip id must be greater than zero");
         }
 
         final Trip tripFound = tripRepo.findById(tripId).orElse(null);
 
         if (tripFound == null) {
-            logger.info("getTrip: Trip with ID {} not found", tripId);
+            logger.debug("getTrip: Trip with ID {} not found", tripId);
             throw new NotFoundException("Trip with ID #" + tripId + " not found");
         }
 
@@ -231,10 +235,10 @@ public class TripServiceImpl implements TripService{
         try {
             final JsonNode routeJson = route.isBlank() ? null : mapper.readTree(route);
 
-            logger.info("getTrip: Trip with ID {} found", tripId);
+            logger.debug("getTrip: Trip with ID {} found", tripId);
             return TripService.toTripDto(tripFound, routeJson);
         } catch (JsonProcessingException e) {
-            logger.warn("getTrip: Error reading");
+            logger.error("getTrip: Stored route for trip #{} is not valid JSON", tripId, e);
             throw new RuntimeException(e); //TODO: Change? Probably should handle error instead of throwing a runtime ex
         }
     }
@@ -262,7 +266,7 @@ public class TripServiceImpl implements TripService{
                 ? tripRepo.findBySeasonIdOrderByDateOfTripDesc(seasonId, pageable)
                 : tripRepo.findAllByOrderByDateOfTripDesc(pageable);
 
-        logger.info("getTripSummaries: Found {} recent trips", tripsFound.getNumberOfElements());
+        logger.debug("getTripSummaries: Found {} recent trips", tripsFound.getNumberOfElements());
 
         return tripsFound.map(TripService::toTripSummaryDto);
     }
@@ -281,7 +285,7 @@ public class TripServiceImpl implements TripService{
 
         final JsonMapper mapper = new JsonMapper();
 
-        logger.info("getAllTripFeatureRoutes: Found {} routes for {} trips", routeStrings.size(), trips.size());
+        logger.debug("getAllTripFeatureRoutes: Found {} routes for {} trips", routeStrings.size(), trips.size());
 
         // Convert the geojson data found into JSON from string, create a new RouteData helper class instance with found data
         // Then add the obj to a hashmap with trip id -> obj for fast access to it
@@ -311,7 +315,7 @@ public class TripServiceImpl implements TripService{
             final RouteData routeData = routeNodes.get(tripId);
 
             if (routeData == null){
-                logger.warn("getAllTripFeatureRoutes: No route data found for trip #{}", tripId);
+                logger.debug("getAllTripFeatureRoutes: No route data found for trip #{}", tripId);
                 continue; // Can't be displayed on a map if there is no route data...
             }
 

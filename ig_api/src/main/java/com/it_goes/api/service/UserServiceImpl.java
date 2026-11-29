@@ -51,17 +51,17 @@ public class UserServiceImpl implements UserService{
     @Override
     public User getUser(Long id) {
         if (id == null || id < 1) {
-            logger.error("Invalid user id #{}", id);
+            logger.debug("getUser: Invalid user id #{}", id);
             throw new IllegalArgumentException("Id cannot be null or less than 1");
         }
 
         final Optional<User> user = userRepo.findById(id);
         if (user.isEmpty()) {
-            logger.warn("getUser: User not found with id #{}", id);
+            logger.debug("getUser: User not found with id #{}", id);
             throw new NotFoundException("User not found");
         }
 
-        logger.info("getUser: User found with id #{}", id);
+        logger.debug("getUser: User found with id #{}", id);
         return user.get();
     }
 
@@ -72,17 +72,17 @@ public class UserServiceImpl implements UserService{
 
         // Check username is valid
         if (!UserService.validateUsername(username)) {
-            logger.error("getUserByUsername: Invalid username #{}", username);
-            throw new IllegalArgumentException("Invalid username " + username);
+            logger.debug("getUserByUsername: Invalid username");
+            throw new IllegalArgumentException("Invalid username");
         }
 
         final Optional<User> user = userRepo.findByUsername(username);
         if (user.isEmpty()) {
-            logger.warn("getUserByUsername: User not found with username #{}", username);
+            logger.debug("getUserByUsername: No user with that username");
             throw new NotFoundException("User not found");
         }
 
-        logger.info("getUserByUsername: Given username matches user #{}", user.get().getId());
+        logger.debug("getUserByUsername: Found user #{}", user.get().getId());
         return user.get();
     }
 
@@ -91,7 +91,7 @@ public class UserServiceImpl implements UserService{
     public List<FirstNameDaysYear> getDaysSkied(Integer year) {
         // Not the best practice, but I highly doubt I'm going to be posting a season outside of these years
         if (year != null && ( year < 2000 || year > 2100)) {
-            logger.error("getDaysSkied: Invalid year #{}", year);
+            logger.debug("getDaysSkied: Invalid year #{}", year);
             throw new IllegalArgumentException("Invalid year #" + year);
         }
 
@@ -100,7 +100,7 @@ public class UserServiceImpl implements UserService{
             final List<FirstNameDaysYear> daysSkied = userRepo.getDaysSkied();
 
             if (daysSkied.isEmpty()) {
-                logger.error("getDaysSkied: No days found for any year");
+                logger.debug("getDaysSkied: No days found for any year");
             }
 
             return daysSkied;
@@ -113,7 +113,7 @@ public class UserServiceImpl implements UserService{
         final List<FirstNameDaysYear> daysSkied = userRepo.getDaysSkied(season.getStartDate(), season.getEndDate());
 
         if (daysSkied.isEmpty()) {
-            logger.error("getDaysSkied: No days found for year #{}", year);
+            logger.debug("getDaysSkied: No days found for year #{}", year);
         }
 
         return daysSkied;
@@ -124,7 +124,7 @@ public class UserServiceImpl implements UserService{
     public List<FirstNameDaysLocationYear> getDaysSkiedEachLocation(Integer year) {
         // Not the best practice, but I highly doubt I'm going to be posting a season outside of these years
         if (year != null && ( year < 2000 || year > 2100)) {
-            logger.error("getDaysSkiedEachLocation: Invalid year #{}", year);
+            logger.debug("getDaysSkiedEachLocation: Invalid year #{}", year);
             throw new IllegalArgumentException("Invalid year #" + year);
         }
 
@@ -133,7 +133,7 @@ public class UserServiceImpl implements UserService{
             final List<FirstNameDaysLocationYear> daysSkied = userRepo.getDaysSkiedEachLocation();
 
             if (daysSkied.isEmpty()) {
-                logger.error("getDaysSkiedEachLocation: No days found for any year");
+                logger.debug("getDaysSkiedEachLocation: No days found for any year");
             }
 
             return daysSkied;
@@ -146,7 +146,7 @@ public class UserServiceImpl implements UserService{
         final List<FirstNameDaysLocationYear> daysSkied = userRepo.getDaysSkiedEachLocation(season.getStartDate(), season.getEndDate());
 
         if (daysSkied.isEmpty()) {
-            logger.error("getDaysSkiedEachLocation: No days found for year #{}", year);
+            logger.debug("getDaysSkiedEachLocation: No days found for year #{}", year);
         }
 
         return daysSkied;
@@ -155,7 +155,7 @@ public class UserServiceImpl implements UserService{
     /** {@inheritDoc} */
     public Optional<User> createUser(UserDto userDto){
         if (!UserService.validateUsername(userDto.username())){
-            logger.warn("createUser: Invalid username #{}", userDto.username());
+            logger.warn("createUser: Invalid username");
             return Optional.empty();
         }
 
@@ -203,7 +203,7 @@ public class UserServiceImpl implements UserService{
             logger.info("createUser: Saved user #{} to database", savedUser.getId());
             return Optional.of(savedUser);
         } catch(IllegalArgumentException | OptimisticLockException e) {
-            logger.error("createUser: Error saving new user {}", e.getMessage());
+            logger.error("createUser: Error saving new user", e);
             return Optional.empty();
         }
     }

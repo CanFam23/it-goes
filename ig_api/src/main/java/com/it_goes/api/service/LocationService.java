@@ -5,12 +5,15 @@ import com.it_goes.api.jpa.repo.LocationRepository;
 import com.it_goes.api.util.enums.Country;
 import com.it_goes.api.util.enums.State;
 import com.it_goes.api.util.exception.AccountRequestException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LocationService {
+    private static final Logger logger = LoggerFactory.getLogger(LocationService.class);
     private final LocationRepository locations;
 
     public LocationService(LocationRepository locations) {
@@ -29,6 +32,8 @@ public class LocationService {
         if (locations.existsByNameIgnoreCaseAndStateAndCountry(name, state, country)) {
             throw new AccountRequestException(HttpStatus.CONFLICT, "That location already exists.");
         }
-        return locations.save(new Location(name, state, country));
+        Location saved = locations.save(new Location(name, state, country));
+        logger.info("create: Created location #{}", saved.getId());
+        return saved;
     }
 }

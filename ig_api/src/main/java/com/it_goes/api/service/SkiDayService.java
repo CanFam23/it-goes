@@ -8,6 +8,8 @@ import com.it_goes.api.jpa.repo.SkiDayLogRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
 import com.it_goes.api.util.exception.AccountRequestException;
 import com.it_goes.api.util.exception.NotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,7 @@ import java.util.List;
 
 @Service
 public class SkiDayService {
+    private static final Logger logger = LoggerFactory.getLogger(SkiDayService.class);
     private final SkiDayLogRepository logs;
     private final UserRepository users;
     private final LocationRepository locations;
@@ -45,7 +48,9 @@ public class SkiDayService {
         if (logs.existsByUserAndDateAndLocation(user, date, location)) {
             throw new AccountRequestException(HttpStatus.CONFLICT, "This day is already logged at that location.");
         }
-        return DayEntry.of(logs.save(new SkiDayLog(user, date, location)));
+        SkiDayLog saved = logs.save(new SkiDayLog(user, date, location));
+        logger.info("create: User #{} logged ski day #{}", user.getId(), saved.getId());
+        return DayEntry.of(saved);
     }
 
     @Transactional
@@ -58,12 +63,15 @@ public class SkiDayService {
             throw new AccountRequestException(HttpStatus.CONFLICT, "This day is already logged at that location.");
         }
         log.change(date, location);
+        logger.info("update: User #{} changed ski day #{}", log.getUser().getId(), id);
         return DayEntry.of(log);
     }
 
     @Transactional
     public void delete(String username, Long id) {
-        logs.delete(owned(username, id));
+        SkiDayLog log = owned(username, id);
+        logs.delete(log);
+        logger.info("delete: User #{} deleted ski day #{}", log.getUser().getId(), id);
     }
 
     private SkiDayLog owned(String username, Long id) {

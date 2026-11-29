@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,5 +48,10 @@ class HealthPathTests {
         mvc.perform(get("/health/ready")).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.status").value("DOWN"))
                 .andExpect(jsonPath("$.message").doesNotExist());
+    }
+
+    @Test
+    void springRoutingErrorsKeepTheirStatusInsteadOf500() throws Exception {
+        mvc.perform(post("/health")).andExpect(status().isMethodNotAllowed());
     }
 }

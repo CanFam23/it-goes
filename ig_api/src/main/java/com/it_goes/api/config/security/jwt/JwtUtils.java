@@ -49,14 +49,11 @@ public class JwtUtils {
         try {
             Jwts.parserBuilder().setSigningKey(key()).build().parse(authToken);
             return true;
-        } catch (MalformedJwtException e) {
-            logger.error("Invalid JWT token");
         } catch (ExpiredJwtException e) {
-            logger.error("JWT token is expired");
-        } catch (UnsupportedJwtException e) {
-            logger.error("JWT token is unsupported");
-        } catch (IllegalArgumentException e) {
-            logger.error("JWT claims string is empty");
+            logger.debug("Rejected expired JWT");
+        } catch (JwtException | IllegalArgumentException e) {
+            // Malformed, unsupported, or bad signature (e.g. signed with a rotated key).
+            logger.warn("Rejected invalid JWT ({})", e.getClass().getSimpleName());
         }
 
         return false;

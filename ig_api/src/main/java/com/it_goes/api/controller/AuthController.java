@@ -13,6 +13,8 @@ import com.it_goes.api.service.UserService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import com.it_goes.api.config.logging.RequestLoggingFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -52,7 +54,8 @@ public class AuthController {
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
         final AuthRateLimiter.Decision limit = authRateLimiter.tryConsumeSignin(loginRequest.getUsername());
         if (!limit.allowed()) {
-            logger.warn("Sign-in rate limit hit for username: {}", loginRequest.getUsername());
+            // No username in logs; the request ID ties this line to the request.
+            logger.warn("Sign-in rate limit hit");
             return tooManyRequests(limit);
         }
 
@@ -61,9 +64,6 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(
                             loginRequest.getUsername(),
                             loginRequest.getPassword()));
-
-
-            logger.info("User authenticated: {}", loginRequest.getUsername());
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
             final String jwt = jwtUtils.generateJwtToken(authentication);
@@ -81,6 +81,9 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                         .body("User details not found");
             }
+
+            MDC.put(RequestLoggingFilter.USER_ID, String.valueOf(userDetails.getUser().getId()));
+            logger.info("Signed in user #{}", userDetails.getUser().getId());
 
             final ResponseCookie cookie = ResponseCookie.from("token", jwt)
                     .httpOnly(true)
@@ -101,7 +104,7 @@ public class AuthController {
                     ));
 
         } catch (BadCredentialsException e) {
-            logger.error("Authentication error: {}", e.getMessage());
+            logger.info("Sign-in failed: bad credentials");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new MessageResponse("Invalid username / password"));
         }
     }
@@ -110,12 +113,12 @@ public class AuthController {
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
         final AuthRateLimiter.Decision limit = authRateLimiter.tryConsumeSignup(signUpRequest.getEmail());
         if (!limit.allowed()) {
-            logger.warn("Sign-up rate limit hit for email: {}", signUpRequest.getEmail());
+            logger.warn("Sign-up rate limit hit");
             return tooManyRequests(limit);
         }
 
         if (!signUpRequest.getPassword().equals(signUpRequest.getConfirmPassword())) {
-            logger.warn("registerUser: Passwords do not match");
+            logger.debug("registerUser: Passwords do not match");
             return ResponseEntity.badRequest().body(new MessageResponse("Passwords do not match."));
         }
 
@@ -129,7 +132,7 @@ public class AuthController {
         ), signUpRequest.getAccessCode()).orElse(null);
 
         if (newUser == null) {
-            logger.warn("registerUser: Failed to create user");
+            logger.error("registerUser: Failed to create user");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(new MessageResponse("Could not create your account. Please try again."));
         }

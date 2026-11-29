@@ -67,21 +67,21 @@ public class TripController {
             throw new IllegalArgumentException("Invalid trip page or size.");
         }
         final Page<TripSummaryDto> trips = tripService.getTripSummaries(size, page, seasonId);
-        logger.info("getTripsCanonical: (page: {}, size: {}, seasonId: {}) Found {} trips.", page, size, seasonId, trips.getNumberOfElements());
+        logger.debug("getTripsCanonical: (page: {}, size: {}, seasonId: {}) Found {} trips.", page, size, seasonId, trips.getNumberOfElements());
         return ResponseEntity.ok(new TripPageDto(trips.getContent(), trips.getTotalPages()));
     }
 
     @GetMapping("trips/{id}")
     public ResponseEntity<TripDto> getTripCanonical(@PathVariable long id) {
         final TripDto trip = tripService.getTrip(id);
-        logger.info("getTrip: Found trip with (id: {})", id);
+        logger.debug("getTrip: Found trip with (id: {})", id);
         return ResponseEntity.ok(trip);
     }
 
     @GetMapping("trips/routes")
     public ResponseEntity<JsonNode> getAllTripRoutesFeaturesCanonical(
             @RequestParam(required = false) Long seasonId) {
-        logger.info("getAllTripRoutesFeaturesCanonical: seasonId={}", seasonId);
+        logger.debug("getAllTripRoutesFeaturesCanonical: seasonId={}", seasonId);
         return ResponseEntity.ok(tripService.getAllTripFeatureRoutes(seasonId));
     }
 

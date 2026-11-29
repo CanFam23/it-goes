@@ -15,6 +15,8 @@ import com.it_goes.api.jpa.repo.TripRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
 import com.it_goes.api.util.exception.AccountRequestException;
 import com.it_goes.api.util.exception.NotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -47,6 +49,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class TripImageService {
+    private static final Logger logger = LoggerFactory.getLogger(TripImageService.class);
     private static final long MAX_BYTES = 50_000_000;
     static final int MAX_GALLERY_PAGE_SIZE = 24;
     private final ImageRepository images;
@@ -90,6 +93,7 @@ public class TripImageService {
                 .cacheControl("public, max-age=31536000, immutable").build();
         var signed = presigner.presignPutObject(PutObjectPresignRequest.builder()
                 .signatureDuration(Duration.ofMinutes(10)).putObjectRequest(put).build());
+        logger.info("intent: User #{} started upload intent #{} ({}, {} bytes)", owner.getId(), intent.getId(), contentType, size);
         return new UploadIntent(intent.getId(), signed.url().toString(), contentType);
     }
 
@@ -105,17 +109,21 @@ public class TripImageService {
                 head = s3.headObject(HeadObjectRequest.builder().bucket(bucket).key(intent.getS3Key()).build());
             } catch (S3Exception ex) {
                 if (ex.statusCode() == 404) {
+                    logger.info("complete: Upload intent #{} has no object in S3 yet", id);
                     throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Upload the photo before completing it.");
                 }
+                logger.error("complete: S3 check failed for upload intent #{} (status {})", id, ex.statusCode(), ex);
                 throw ex;
             }
             if (head.contentLength() == null || !head.contentLength().equals(intent.getByteSize())
                     || !intent.getContentType().equals(head.contentType())) {
+                logger.warn("complete: Upload intent #{} size or type does not match the uploaded object", id);
                 throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Uploaded image did not match the selected file.");
             }
             byte[] signature = s3.getObjectAsBytes(GetObjectRequest.builder().bucket(bucket)
                     .key(intent.getS3Key()).range("bytes=0-15").build()).asByteArray();
             if (!validSignature(intent.getContentType(), signature)) {
+                logger.warn("complete: Upload intent #{} is not a valid {} file", id, intent.getContentType());
                 throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Uploaded file is not a supported image.");
             }
             Image image = new Image(intent.getS3Key(), intent.getImageName());
@@ -124,6 +132,8 @@ public class TripImageService {
             image.setByteSize(intent.getByteSize());
             image.setCreatedAt(Instant.now());
             intent.setCompletedImage(images.saveAndFlush(image));
+            logger.info("complete: User #{} completed upload intent #{} as image #{}",
+                    intent.getOwner().getId(), id, intent.getCompletedImage().getId());
         }
         return dto(intent.getCompletedImage());
     }
@@ -218,6 +228,7 @@ public class TripImageService {
     @Transactional
     public void cleanAbandoned() {
         Instant cutoff = Instant.now().minus(Duration.ofDays(7));
+        int deletedIntents = 0, deletedImages = 0;
         for (ImageUploadIntent candidate : intents.findByCreatedAtBefore(cutoff)) {
             ImageUploadIntent intent = intents.findLockedById(candidate.getId()).orElse(null);
             if (intent == null || !intent.getCreatedAt().isBefore(cutoff)) continue;
@@ -225,6 +236,7 @@ public class TripImageService {
                 s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(intent.getS3Key()).build());
             }
             intents.delete(intent);
+            deletedIntents++;
         }
         intents.flush();
         for (Image candidate : images.findAbandoned(cutoff)) {
@@ -233,6 +245,9 @@ public class TripImageService {
                     || images.countAttachedTrips(image.getId()) != 0) continue;
             s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(image.getS3Key()).build());
             images.delete(image);
+            deletedImages++;
         }
+        logger.info("cleanAbandoned: Removed {} upload intents and {} unattached images older than 7 days",
+                deletedIntents, deletedImages);
     }
 }

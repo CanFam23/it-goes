@@ -27,12 +27,12 @@ public class UserController {
             @RequestParam(name="year", required = false) Integer year
     ){
         if (year == null) {
-            logger.info("UserController.getDaysSkied: No year provided, getting all year count data");
+            logger.debug("UserController.getDaysSkied: No year provided, getting all year count data");
         }
 
         final List<FirstNameDaysYear> firstNameDays = userService.getDaysSkied(year);
 
-        logger.info("UserController.getDaysSkied: found days data for {} users/years", firstNameDays.size());
+        logger.debug("UserController.getDaysSkied: found days data for {} users/years", firstNameDays.size());
 
         return ResponseEntity.ok(firstNameDays);
     }
@@ -42,12 +42,12 @@ public class UserController {
             @RequestParam(name="year", required = false) Integer year
     ){
         if (year == null) {
-            logger.info("UserController.getDaysSkiedLocation: No year provided, getting all year count data");
+            logger.debug("UserController.getDaysSkiedLocation: No year provided, getting all year count data");
         }
 
         final List<FirstNameDaysLocationYear> firstNameDays = userService.getDaysSkiedEachLocation(year);
 
-        logger.info("UserController.getDaysSkiedLocation: found days data for {} users/location/years", firstNameDays.size());
+        logger.debug("UserController.getDaysSkiedLocation: found days data for {} users/location/years", firstNameDays.size());
 
         return ResponseEntity.ok(firstNameDays);
     }
