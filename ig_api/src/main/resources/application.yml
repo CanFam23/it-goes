@@ -31,3 +31,9 @@ images:
   bucket: ${IMAGES_BUCKET:it-goes}
   region: ${IMAGES_REGION:us-east-2}
   base-url: ${IMAGES_BASE_URL:https://d1dzvxab0ym7or.cloudfront.net}
+
+# Text logs locally, with the request ID (set by RequestLoggingFilter) on each line.
+# For JSON logs in production, set LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs (includes requestId/userId).
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "

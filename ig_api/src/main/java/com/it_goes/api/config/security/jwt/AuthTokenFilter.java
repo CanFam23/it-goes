@@ -1,5 +1,7 @@
 package com.it_goes.api.config.security.jwt;
 
+import com.it_goes.api.config.logging.RequestLoggingFilter;
+import com.it_goes.api.config.security.user.UserDetailsImpl;
 import com.it_goes.api.config.security.user.UserDetailsServiceImpl;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -8,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.Cookie;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,9 +50,14 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+                if (userDetails instanceof UserDetailsImpl details && details.getUser() != null
+                        && details.getUser().getId() != null) {
+                    MDC.put(RequestLoggingFilter.USER_ID, String.valueOf(details.getUser().getId()));
+                }
             }
         } catch (Exception e) {
-            logger.error("Cannot set user authentication: {}", e.getMessage());
+            // e.g. a valid token for a user that no longer exists; the request continues unauthenticated.
+            logger.warn("Cannot set user authentication", e);
         }
 
         filterChain.doFilter(request, response);
