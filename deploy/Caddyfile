@@ -1,0 +1,7 @@
+# HTTPS for $DOMAIN. Caddy gets and renews a Let's Encrypt certificate automatically
+# (for DOMAIN=localhost it uses its own local CA instead). It redirects HTTP to HTTPS.
+# It ignores any client-sent X-Forwarded-For and sets the real client IP.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy ui:3000
+}

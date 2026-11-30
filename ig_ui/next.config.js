@@ -37,6 +37,9 @@ const securityHeaders = [
 ];
 
 module.exports = {
+  // Self-contained server bundle for the Docker image (ig_ui/Dockerfile sets NEXT_OUTPUT).
+  // Left off elsewhere so `next start` and the smoke test work as before.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" } : {}),
   // The smoke test builds into its own folder so it never clobbers a running `next dev` (.next).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async rewrites() {

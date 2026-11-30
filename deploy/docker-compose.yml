@@ -1,0 +1,96 @@
+# The whole production stack on one host: Postgres/PostGIS, the API, the Next.js server, and Caddy.
+# Only Caddy publishes ports. The browser talks to Next.js, which proxies /api to the API over the
+# private Compose network. Settings come from deploy/.env (copy .env.example). See docs/deployment.md.
+name: it-goes
+
+# Cap each container's log files so they can't fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    build: ./db
+    image: ${DB_IMAGE:-it-goes-db:local}
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d it_goes"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 384m
+    logging: *logging
+
+  api:
+    build: ../ig_api
+    image: ${API_IMAGE:-it-goes-api:local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/it_goes
+      DB_USERNAME: it_goes_app
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN:?set DOMAIN in deploy/.env}
+      AUTH_COOKIE_SECURE: "true"
+      # "dev" loads the demo data into an empty database. "default" (no extra profile) in production.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+      IMAGES_BUCKET: ${IMAGES_BUCKET:-it-goes}
+      IMAGES_REGION: ${IMAGES_REGION:-us-east-2}
+      IMAGES_BASE_URL: ${IMAGES_BASE_URL:-https://d1dzvxab0ym7or.cloudfront.net}
+      # JSON log lines (with requestId/userId fields) for the log service.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      # AWS credentials come from the EC2 instance role (no keys here).
+    mem_limit: 768m
+    logging: *logging
+
+  ui:
+    build:
+      context: ../ig_ui
+      args:
+        BACKEND_URL: http://api:8080
+        NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN:-}
+        IMAGES_BASE_URL: ${IMAGES_BASE_URL:-}
+        IMAGES_BUCKET: ${IMAGES_BUCKET:-}
+        IMAGES_REGION: ${IMAGES_REGION:-}
+    image: ${UI_IMAGE:-it-goes-ui:local}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      # Server-side page fetches (publicApi.mjs, auth.js) read this at runtime.
+      BACKEND_URL: http://api:8080
+    mem_limit: 384m
+    logging: *logging
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    depends_on:
+      - ui
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
