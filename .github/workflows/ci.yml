@@ -106,3 +106,54 @@ jobs:
             ig_ui/test-results
             /tmp/it-goes-smoke-*/*.log
           retention-days: 7
+
+  stack:
+    name: Production stack (ARM)
+    # Same architecture as the t4g server. Builds the images and runs deploy/docker-compose.yml.
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write throwaway settings
+        run: |
+          {
+            echo "DOMAIN=localhost"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+            echo "DB_PASSWORD=$(openssl rand -hex 32)"
+            echo "JWT_SECRET=$(openssl rand -base64 32)"
+            echo "SPRING_PROFILES_ACTIVE=dev"
+          } > .env
+      - run: docker compose up --build -d
+      - name: Wait for the API through Caddy and Next.js
+        run: |
+          for i in $(seq 1 60); do
+            if curl -skf https://localhost/api/health/ready > /dev/null; then echo "ready after ${i}x5s"; exit 0; fi
+            sleep 5
+          done
+          echo "API never became ready"; exit 1
+      - name: Check pages, demo data, and headers
+        run: |
+          set -euo pipefail
+          # The dev seeder runs just after startup.
+          for i in $(seq 1 30); do
+            id=$(curl -skf 'https://localhost/api/trips?size=1' | jq -r '.trips[0].id // empty') && [ -n "$id" ] && break
+            sleep 2
+          done
+          [ -n "${id:-}" ] || { echo "no demo trips"; exit 1; }
+          for path in / /trips "/trips/$id" /map /gallery /about /login; do
+            code=$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost$path")
+            echo "$path -> $code"; [ "$code" = 200 ]
+          done
+          curl -skI https://localhost/ | grep -qi '^content-security-policy:'
+          curl -skI https://localhost/api/trips | grep -qi '^x-request-id:'
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308 ]   # HTTP redirects to HTTPS
+          # API logs are JSON lines in this stack.
+          docker compose logs --no-log-prefix api | grep -q '^{"@timestamp"'
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
