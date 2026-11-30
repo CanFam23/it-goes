@@ -107,8 +107,8 @@ jobs:
             /tmp/it-goes-smoke-*/*.log
           retention-days: 7
 
-  stack:
-    name: Production stack (ARM)
+  compose:
+    name: Compose smoke test
     # Same architecture as the t4g server. Builds the images and runs deploy/docker-compose.yml.
     runs-on: ubuntu-24.04-arm
     defaults:
