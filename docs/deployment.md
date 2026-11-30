@@ -1,6 +1,6 @@
 # Deployment
 
-Production runs on one EC2 server with Docker Compose (roadmap step 14, stage 3). All files are in `deploy/`.
+Production runs on one EC2 server with Docker Compose. All files are in `deploy/`.
 
 | Container | What it runs | Notes |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ docker compose logs -f api
 
 On the server, the deploy job writes this file from SSM Parameter Store.
 
-## Still to do (stage 3)
+## Still to do
 
 - **CI deploy:** build ARM images in CI, push them to ECR, and deploy them over SSM.
 - **AWS setup guide:**

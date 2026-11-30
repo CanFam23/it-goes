@@ -13,7 +13,7 @@ export function generateMetadata() {
 
 const icons = { Instagram: FaInstagram, TikTok: FaTiktok };
 
-// Hardcoded until roadmap steps 11-12 (editable links and profile photos).
+// Hardcoded for now; editable links and profile photos will replace this list.
 // TODO: add each person's photo (put it in public/images and set `photo`).
 const people = [
   {
