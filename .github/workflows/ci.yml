@@ -146,11 +146,19 @@ jobs:
             code=$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost$path")
             echo "$path -> $code"; [ "$code" = 200 ]
           done
-          curl -skI https://localhost/ | grep -qi '^content-security-policy:'
-          curl -skI https://localhost/api/trips | grep -qi '^x-request-id:'
-          [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308 ]   # HTTP redirects to HTTPS
-          # API logs are JSON lines in this stack.
-          docker compose logs --no-log-prefix api | grep -q '^{"@timestamp"'
+          # Capture output before grepping: `cmd | grep -q` can fail under pipefail when grep
+          # exits early and the writer gets a broken pipe.
+          check() { if [ "$2" = ok ]; then echo "ok:   $1"; else echo "FAIL: $1"; failed=1; fi; }
+          failed=0
+          page_headers=$(curl -skI https://localhost/)
+          api_headers=$(curl -skI https://localhost/api/trips)
+          http_code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)
+          api_logs=$(docker compose logs --no-log-prefix api)
+          grep -qi '^content-security-policy:' <<< "$page_headers" && r=ok || r=no; check "pages send a CSP header" $r
+          grep -qi '^x-request-id:' <<< "$api_headers" && r=ok || r=no; check "API sends X-Request-Id" $r
+          [ "$http_code" = 308 ] && r=ok || r=no; check "HTTP redirects to HTTPS (got $http_code)" $r
+          grep -q '^{.*"requestId"' <<< "$api_logs" && r=ok || r=no; check "API logs are JSON with requestId" $r
+          if [ "$failed" = 1 ]; then echo "--- sample API log lines:"; tail -n 5 <<< "$api_logs"; exit 1; fi
       - name: Show logs
         if: failure()
         run: docker compose logs --no-color --tail 200
