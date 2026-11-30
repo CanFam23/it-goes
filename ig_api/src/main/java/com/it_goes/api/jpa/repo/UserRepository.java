@@ -2,6 +2,7 @@ package com.it_goes.api.jpa.repo;
 
 import com.it_goes.api.jpa.projection.FirstNameDaysLocationYear;
 import com.it_goes.api.jpa.projection.FirstNameDaysYear;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,6 +17,11 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
+
+    /** Users shown on the About page, with their links, in display order (unset order last). */
+    @EntityGraph(attributePaths = "socialLinks")
+    @Query("SELECT u FROM User u WHERE u.showOnAbout = true ORDER BY u.aboutOrder ASC NULLS LAST, u.id ASC")
+    List<User> findAboutPeople();
 
     void deleteUserByEmail(String email);
 

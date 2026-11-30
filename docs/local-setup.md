@@ -51,6 +51,8 @@ Start with the `dev` profile the first time to load demo data:
 
 Flyway creates the schema on first start. The `dev` seeder adds demo users, trips, and seasons only when every table is empty, so restarting is safe. It runs just after startup, so the demo trips appear a few seconds after the API reports it started. The demo users' placeholder credentials are in `ig_api/src/main/java/com/it_goes/api/config/DataSeeder.java`. Sign-up needs an access code from a signed-in user, so sign in as a demo user first to create one from the profile page. Later starts can omit the profile: `./gradlew bootRun`.
 
+Only users with `show_on_about` set appear on the About page, ordered by `about_order`. There is no UI for this; the seeder flags the demo users, and anyone else is flagged by hand: `UPDATE it_goes_user SET show_on_about = true, about_order = 4 WHERE username = '...';`. Each user edits their own links on the profile page.
+
 Check it:
 
 ```bash

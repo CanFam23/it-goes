@@ -44,8 +44,9 @@ public class DataSeeder {
         final Image profileImg = new Image("images/DSC02232.JPG","nclouse-pi") ;
         final User newUser = new User("nclouse","nickclouse03@gmail.com", pe.encode("password"),"Nick","Clouse", profileImg);
 
-        final SocialLink sl = new SocialLink("https://www.instagram.com/nick.clouse/", Social.INSTAGRAM);
-        newUser.addSocialLink(sl);
+        newUser.addSocialLink(new SocialLink("https://www.instagram.com/nick.clouse", Social.INSTAGRAM, "nick.clouse"));
+        newUser.setShowOnAbout(true);
+        newUser.setAboutOrder(1);
 
         final Location location = new Location("Beehive Basin", State.MT, Country.US);
 
@@ -84,6 +85,14 @@ public class DataSeeder {
 
         final User newUser2 = new User("cmar","connor@gmail.com", pe.encode("password"),"Connor","Marland",null);
         final User newUser3 = new User("jswea","jake@gmail.com", pe.encode("password"),"Jake","Sweatland",null);
+
+        newUser2.addSocialLink(new SocialLink("https://www.instagram.com/connor.marland", Social.INSTAGRAM, "connor.marland"));
+        newUser2.setShowOnAbout(true);
+        newUser2.setAboutOrder(2);
+        newUser3.addSocialLink(new SocialLink("https://www.instagram.com/sweatskis", Social.INSTAGRAM, "sweatskis"));
+        newUser3.addSocialLink(new SocialLink("https://www.tiktok.com/@bubblebutt69", Social.TIKTOK, "sweatskis"));
+        newUser3.setShowOnAbout(true);
+        newUser3.setAboutOrder(3);
 
         ur.save(newUser2);
         ur.save(newUser3);

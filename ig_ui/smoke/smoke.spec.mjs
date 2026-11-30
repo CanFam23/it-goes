@@ -55,6 +55,8 @@ test("a visitor can browse home, trips, a trip, the map, the gallery, and About"
 
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: "Us" })).toBeVisible();
+  // The crew comes from the API (seeded demo users), not a hardcoded list.
+  await expect(page.getByRole("link", { name: "Nick on Instagram" })).toBeVisible();
 
   expect(problems).toEqual([]);
 });
@@ -69,6 +71,10 @@ test("a demo user can sign in and publish a trip", async ({ page }) => {
   await page.getByRole("button", { name: "Log In" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+
+  // The profile's social links load for the signed-in user.
+  await page.goto("/profile");
+  await expect(page.locator("#INSTAGRAM-url")).toHaveValue("https://www.instagram.com/nick.clouse");
 
   await page.goto("/post/trip");
   await page.getByLabel("Title").fill(title);

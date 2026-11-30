@@ -25,9 +25,10 @@ import lombok.Setter;
  */
 public class SocialLink {
 
-    public SocialLink(String url, Social platformEnum) {
+    public SocialLink(String url, Social platformEnum, String handle) {
         this.url = url;
         this.platformEnum = platformEnum;
+        this.handle = handle;
     }
 
     @Id
@@ -42,4 +43,8 @@ public class SocialLink {
     @Setter
     @Column(nullable = false)
     private Social platformEnum;
+
+    @Setter
+    @Column(nullable = false, length = 100)
+    private String handle;
 }

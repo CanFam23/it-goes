@@ -1,7 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FaInstagram, FaTiktok, FaYoutube } from "react-icons/fa";
+import { FaYoutube } from "react-icons/fa";
 import Title from "@/components/Title";
+import ErrorMessage from "@/components/ErrorMessage";
+import SocialLinkList from "@/components/SocialLinkList";
+import { getPeople } from "@/lib/getPeople.mjs";
 import { metadata } from "@/app/layout";
 
 export function generateMetadata() {
@@ -11,31 +14,16 @@ export function generateMetadata() {
   };
 }
 
-const icons = { Instagram: FaInstagram, TikTok: FaTiktok };
-
-// Hardcoded for now; editable links and profile photos will replace this list.
-// TODO: add each person's photo (put it in public/images and set `photo`).
-const people = [
-  {
-    name: "Nick", photo: null,
-    links: [{ platform: "Instagram", handle: "nick.clouse", url: "https://www.instagram.com/nick.clouse" }],
-  },
-  {
-    name: "Connor", photo: null,
-    links: [{ platform: "Instagram", handle: "connor.marland", url: "https://www.instagram.com/connor.marland" }],
-  },
-  {
-    name: "Jake", photo: null,
-    links: [
-      { platform: "Instagram", handle: "sweatskis", url: "https://www.instagram.com/sweatskis" },
-      { platform: "TikTok", handle: "sweatskis", url: "https://www.tiktok.com/@bubblebutt69" },
-    ],
-  },
-];
-
 const card = "bg-background w-full p-5 rounded-m shadow-lg";
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  let people = null;
+  try {
+    people = await getPeople();
+  } catch {
+    // The group intro still renders; only the crew list shows the error.
+  }
+
   return (
     <section className="w-full">
       <Title title="About" />
@@ -67,44 +55,35 @@ export default function AboutPage() {
       </div>
 
       <Title title="Us" />
-      <div className="flex flex-col gap-8">
-        {people.map((person) => (
-          <article key={person.name} className={`${card} flex flex-col sm:flex-row gap-5 items-center`}>
-            <div className="w-full sm:w-60 shrink-0 flex justify-center">
-              {person.photo ? (
-                <Image
-                  src={person.photo}
-                  alt={person.name}
-                  width={240}
-                  height={180}
-                  className="w-full max-w-60 aspect-[4/3] object-cover shadow-md"
-                />
-              ) : (
-                <div aria-hidden="true" className="w-full max-w-60 aspect-[4/3] bg-gray-200 shadow-md" />
-              )}
-            </div>
-            <div className="flex flex-col items-center sm:items-start gap-3">
-              <h3 className="font-bold text-xl">{person.name}</h3>
-              {person.links.map(({ platform, handle, url }) => {
-                const Icon = icons[platform];
-                return (
-                  <a
-                    key={url}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${person.name} on ${platform}`}
-                    className="flex items-center gap-2 hover:underline"
-                  >
-                    <Icon size={28} />
-                    <span className="text-sm">{handle}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </article>
-        ))}
-      </div>
+      {people === null ? (
+        <ErrorMessage message="Unable to load the crew. Please try again shortly." />
+      ) : people.length === 0 ? (
+        <p className={`${card} text-center`}>No one is listed here yet.</p>
+      ) : (
+        <div className="flex flex-col gap-8">
+          {people.map((person, i) => (
+            <article key={`${i}-${person.name}`} className={`${card} flex flex-col sm:flex-row gap-5 items-center`}>
+              <div className="w-full sm:w-60 shrink-0 flex justify-center">
+                {person.photoUrl ? (
+                  <Image
+                    src={person.photoUrl}
+                    alt={person.name}
+                    width={240}
+                    height={180}
+                    className="w-full max-w-60 aspect-[4/3] object-cover shadow-md"
+                  />
+                ) : (
+                  <div aria-hidden="true" className="w-full max-w-60 aspect-[4/3] bg-gray-200 shadow-md" />
+                )}
+              </div>
+              <div className="flex flex-col items-center sm:items-start gap-3">
+                <h3 className="font-bold text-xl">{person.name}</h3>
+                <SocialLinkList name={person.name} links={person.links} />
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

@@ -54,6 +54,16 @@ public class User {
     @Column(nullable = false)
     private String lastName;
 
+    /** Whether this user appears on the About page. */
+    @Setter
+    @Column(name = "show_on_about", nullable = false)
+    private boolean showOnAbout;
+
+    /** Position on the About page; unset sorts last. */
+    @Setter
+    @Column(name = "about_order")
+    private Integer aboutOrder;
+
     @Setter
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
@@ -93,6 +103,10 @@ public class User {
 
     public boolean removeSocialLink(SocialLink sl){
         return socialLinks.remove(sl);
+    }
+
+    public void clearSocialLinks(){
+        socialLinks.clear();
     }
 
     public Set<Trip> getTripsPosted(){

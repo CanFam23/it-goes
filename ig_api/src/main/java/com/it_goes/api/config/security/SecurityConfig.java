@@ -81,7 +81,7 @@ public class SecurityConfig {
                         auth.requestMatchers("/auth/**", "/health", "/health/ready").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/stats/days-skied", "/stats/days-skied/locations",
                                         "/trips", "/trips/*", "/trips/*/images", "/locations", "/locations/options", "/images",
-                                        "/seasons").permitAll()
+                                        "/seasons", "/people").permitAll()
                                 .anyRequest().authenticated()
                 );
 

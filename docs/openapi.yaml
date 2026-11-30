@@ -309,6 +309,57 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/DaysSkiedLocation' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /people:
+    get:
+      summary: List the crew shown on the About page
+      description: Only users flagged for the About page, in their set order.
+      responses:
+        '200':
+          description: People in display order; empty when nobody is flagged
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Person' }
+  /me/profile:
+    get:
+      summary: Get the signed-in user's social links
+      responses:
+        '200':
+          description: The user's links and whether they appear on the About page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { description: Authentication required }
+    patch:
+      summary: Replace the signed-in user's social links
+      description: >-
+        Requires an allowed Origin header. The list replaces every existing link; an empty list
+        removes them all. At most one link per platform, and each URL must be https on that
+        platform's domain (instagram.com, tiktok.com, youtube.com) with a path.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [links]
+              properties:
+                links:
+                  type: array
+                  items: { $ref: '#/components/schemas/SocialLink' }
+            example:
+              links:
+                - { platform: INSTAGRAM, handle: nick.clouse, url: 'https://www.instagram.com/nick.clouse' }
+      responses:
+        '200':
+          description: The saved links
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+        '403': { description: Request origin is not allowed }
 components:
   responses:
     BadRequest:
@@ -322,6 +373,30 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    SocialLink:
+      type: object
+      required: [platform, handle, url]
+      properties:
+        platform: { type: string, enum: [INSTAGRAM, TIKTOK, YOUTUBE] }
+        handle: { type: string, maxLength: 100, description: Label shown for the link }
+        url: { type: string, format: uri, maxLength: 255 }
+    Person:
+      type: object
+      required: [name, links]
+      properties:
+        name: { type: string, description: First name }
+        photoUrl: { type: string, format: uri, nullable: true, description: Always null until profile photos exist }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/SocialLink' }
+    Profile:
+      type: object
+      required: [showOnAbout, links]
+      properties:
+        showOnAbout: { type: boolean }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/SocialLink' }
     Readiness:
       type: object
       required: [status, time]
