@@ -7,6 +7,7 @@ import com.it_goes.api.jpa.repo.LocationRepository;
 import com.it_goes.api.jpa.repo.SkiDayLogRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
 import com.it_goes.api.util.exception.AccountRequestException;
+import com.it_goes.api.util.TripDates;
 import com.it_goes.api.util.exception.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,7 +92,7 @@ public class SkiDayService {
     }
 
     private void validate(LocalDate date, Long locationId) {
-        if (date == null || locationId == null || locationId < 1 || date.isAfter(LocalDate.now())) {
+        if (date == null || locationId == null || locationId < 1 || TripDates.isInFuture(date)) {
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Enter a valid past or current date and location.");
         }
     }

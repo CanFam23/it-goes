@@ -4,6 +4,7 @@ import {useEffect, useState} from "react";
 import {ChevronDown} from "lucide-react";
 import {requestJson} from "@/lib/requestJson.mjs";
 import {saveSkiDay, deleteSkiDay} from "@/lib/skiDays.mjs";
+import {localDateString} from "@/lib/localDate.mjs";
 
 const emptyForm = {date: "", locationId: "", name: "", state: "", country: ""};
 const selectClass = "w-full appearance-none rounded-lg border-2 border-black bg-white px-3 py-2 pr-10 transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30 disabled:opacity-50";
@@ -77,7 +78,7 @@ export default function SkiDayForm() {
       <h2 className="text-2xl font-black">{editingId ? "Edit day" : "Add day"}</h2>
       <form onSubmit={submit} className="mt-5 flex flex-col gap-4">
         <label className="flex flex-col gap-1">Date
-          <input type="date" name="date" value={form.date} onChange={change} max={new Date().toISOString().slice(0, 10)} required className="rounded-lg border-2 border-black bg-white p-2 focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30" />
+          <input type="date" name="date" value={form.date} onChange={change} max={localDateString()} required className="rounded-lg border-2 border-black bg-white p-2 focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30" />
         </label>
         <label className="flex flex-col gap-1">Location
           <span className="relative">

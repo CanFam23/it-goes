@@ -35,7 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.time.LocalDate;
+import com.it_goes.api.util.TripDates;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -66,7 +66,7 @@ public class TripServiceImpl implements TripService{
     @Transactional
     public TripDto createTrip(String username, CreateTripRequest request) {
         String title = request.title().strip();
-        if (title.isEmpty() || title.length() > 255 || request.dateOfTrip().isAfter(LocalDate.now())) {
+        if (title.isEmpty() || title.length() > 255 || TripDates.isInFuture(request.dateOfTrip())) {
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Enter a title and past or current date.");
         }
         if ((request.locationId() == null) == (request.newLocation() == null)
@@ -115,7 +115,7 @@ public class TripServiceImpl implements TripService{
     public TripDto updateTrip(String username, Long tripId, UpdateTripRequest request) {
         Trip trip = findAuthorTrip(username, tripId);
         String title = request.title().strip();
-        if (title.isEmpty() || title.length() > 255 || request.dateOfTrip().isAfter(LocalDate.now())) {
+        if (title.isEmpty() || title.length() > 255 || TripDates.isInFuture(request.dateOfTrip())) {
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Enter a title and past or current date.");
         }
         if ((request.locationId() == null) == (request.newLocation() == null)

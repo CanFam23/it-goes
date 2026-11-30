@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { localDateString } from "../src/lib/localDate.mjs";
 
 const withUploads = Boolean(process.env.SMOKE_WITH_UPLOADS);
 // Demo account from the dev seed (ig_api DataSeeder); exists only in the scratch database.
@@ -71,7 +72,7 @@ test("a demo user can sign in and publish a trip", async ({ page }) => {
 
   await page.goto("/post/trip");
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Trip date").fill(new Date().toISOString().slice(0, 10));
+  await page.getByLabel("Trip date").fill(localDateString());
   await page.getByRole("combobox", { name: /^Location/ }).selectOption({ index: 1 });
 
   if (withUploads) {

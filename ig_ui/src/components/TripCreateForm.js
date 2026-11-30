@@ -9,6 +9,7 @@ import {editableBody, updateTrip} from "@/lib/tripEdit.mjs";
 import TripEditor from "@/components/TripEditor";
 import {uploadTripImage} from "@/lib/tripImages.mjs";
 import Image from "next/image";
+import {localDateString} from "@/lib/localDate.mjs";
 
 const fieldClass = "rounded border-2 border-black bg-white p-2 transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30";
 const selectClass = "w-full appearance-none rounded-lg border-2 border-black bg-white px-3 py-2 pr-10 transition-colors hover:border-border-btn focus:border-border-btn focus:outline-none focus:ring-2 focus:ring-border-btn/30 disabled:opacity-50";
@@ -145,7 +146,7 @@ export default function TripCreateForm({initialTrip = null, initialImages = []})
         <input required maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1">Trip date
-        <input required type="date" max={new Date().toISOString().slice(0, 10)} value={dateOfTrip} onChange={(event) => setDate(event.target.value)} className={fieldClass} />
+        <input required type="date" max={localDateString()} value={dateOfTrip} onChange={(event) => setDate(event.target.value)} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1">Location
         <span className="relative">
