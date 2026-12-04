@@ -21,7 +21,7 @@ export default async function AboutPage() {
   try {
     people = await getPeople();
   } catch {
-    // The group intro still renders; only the crew list shows the error.
+    // The group intro still renders; only the people list shows the error.
   }
 
   return (
@@ -29,7 +29,7 @@ export default async function AboutPage() {
       <Title title="About" />
       <Image
         src="/images/group_pic.jpg"
-        alt="The It Goes crew"
+        alt="The It Goes group"
         width={1200}
         height={600}
         className="block mx-auto w-full md:max-w-4/5 shadow-md"
@@ -56,7 +56,7 @@ export default async function AboutPage() {
 
       <Title title="Us" />
       {people === null ? (
-        <ErrorMessage message="Unable to load the crew. Please try again shortly." />
+        <ErrorMessage message="Unable to load people. Please try again shortly." />
       ) : people.length === 0 ? (
         <p className={`${card} text-center`}>No one is listed here yet.</p>
       ) : (

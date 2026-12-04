@@ -311,7 +311,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
   /people:
     get:
-      summary: List the crew shown on the About page
+      summary: List the people shown on the About page
       description: Only users flagged for the About page, in their set order.
       responses:
         '200':

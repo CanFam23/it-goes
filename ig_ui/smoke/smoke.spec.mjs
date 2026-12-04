@@ -55,7 +55,7 @@ test("a visitor can browse home, trips, a trip, the map, the gallery, and About"
 
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: "Us" })).toBeVisible();
-  // The crew comes from the API (seeded demo users), not a hardcoded list.
+  // The people list comes from the API (seeded demo users), not a hardcoded list.
   await expect(page.getByRole("link", { name: "Nick on Instagram" })).toBeVisible();
 
   expect(problems).toEqual([]);
