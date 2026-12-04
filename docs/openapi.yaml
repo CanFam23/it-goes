@@ -237,7 +237,7 @@ paths:
           schema: { type: integer, format: int64, minimum: 1 }
       responses:
         '200':
-          description: Completed image metadata; use this image ID in the trip request
+          description: Completed image metadata; use this image ID in the trip request or as the profile photo
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TripImage' }
@@ -323,10 +323,10 @@ paths:
                 items: { $ref: '#/components/schemas/Person' }
   /me/profile:
     get:
-      summary: Get the signed-in user's social links
+      summary: Get the signed-in user's photo and social links
       responses:
         '200':
-          description: The user's links and whether they appear on the About page
+          description: The user's photo, links, and whether they appear on the About page
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Profile' }
@@ -360,6 +360,38 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { description: Authentication required }
         '403': { description: Request origin is not allowed }
+  /me/profile/photo:
+    put:
+      summary: Set or replace the signed-in user's profile photo
+      description: >-
+        Requires an allowed Origin header. Upload the file first with /images/upload-intents and
+        /images/{id}/complete, then send the completed image's ID. The image must belong to the user
+        and must not be in a trip. A replaced photo is removed later by the abandoned-image cleanup.
+        Photos can be replaced but not removed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [imageId]
+              properties:
+                imageId: { type: integer, format: int64 }
+            example: { imageId: 42 }
+      responses:
+        '200':
+          description: The profile with the new photo URL
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+        '403': { description: Request origin is not allowed, or the image belongs to another user }
+        '404':
+          description: Image not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   responses:
     BadRequest:
@@ -385,7 +417,7 @@ components:
       required: [name, links]
       properties:
         name: { type: string, description: First name }
-        photoUrl: { type: string, format: uri, nullable: true, description: Always null until profile photos exist }
+        photoUrl: { type: string, format: uri, nullable: true, description: Profile photo on the image host; null when none is set }
         links:
           type: array
           items: { $ref: '#/components/schemas/SocialLink' }
@@ -394,6 +426,7 @@ components:
       required: [showOnAbout, links]
       properties:
         showOnAbout: { type: boolean }
+        photoUrl: { type: string, format: uri, nullable: true, description: Profile photo on the image host; null when none is set }
         links:
           type: array
           items: { $ref: '#/components/schemas/SocialLink' }

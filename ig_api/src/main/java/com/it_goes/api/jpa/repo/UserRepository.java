@@ -19,7 +19,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
     /** Users shown on the About page, with their links, in display order (unset order last). */
-    @EntityGraph(attributePaths = "socialLinks")
+    @EntityGraph(attributePaths = {"socialLinks", "profileImage"})
     @Query("SELECT u FROM User u WHERE u.showOnAbout = true ORDER BY u.aboutOrder ASC NULLS LAST, u.id ASC")
     List<User> findAboutPeople();
 
@@ -28,6 +28,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    /** Whether the image is someone's profile photo. */
+    boolean existsByProfileImageId(Long imageId);
 
     /**
      * Gets the number of days each user has skied between the start and end date

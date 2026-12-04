@@ -13,8 +13,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ImageRepository extends JpaRepository<Image, Long> {
+    /** Owned images older than the cutoff that are in no trip and are no one's profile photo. */
     @Query("select i from Image i where i.createdAt < :cutoff and i.owner is not null and not exists " +
-            "(select t from Trip t join t.images attached where attached = i)")
+            "(select t from Trip t join t.images attached where attached = i) and not exists " +
+            "(select u from User u where u.profileImage = i)")
     List<Image> findAbandoned(Instant cutoff);
 
     @Query("select count(t) from Trip t join t.images i where i.id = :imageId")

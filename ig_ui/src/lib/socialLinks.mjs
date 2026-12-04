@@ -1,4 +1,5 @@
 import { requestJson } from "./requestJson.mjs";
+import { uploadTripImage } from "./tripImages.mjs";
 
 export const PLATFORMS = [
   { value: "INSTAGRAM", label: "Instagram", example: "https://www.instagram.com/yourname" },
@@ -33,5 +34,17 @@ export function saveProfileLinks(form, fetcher = fetch) {
   return requestJson("/api/me/profile", {
     method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ links: linksFromForm(form) }),
+  }, fetcher);
+}
+
+/**
+ * Uploads the file through the photo upload flow, then makes it the profile photo. If either step fails,
+ * the previous photo stays.
+ */
+export async function uploadProfilePhoto(file, fetcher = fetch) {
+  const image = await uploadTripImage(file, fetcher);
+  return requestJson("/api/me/profile/photo", {
+    method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imageId: image.id }),
   }, fetcher);
 }

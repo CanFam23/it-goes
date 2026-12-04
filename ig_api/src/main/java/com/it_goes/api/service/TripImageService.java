@@ -154,7 +154,8 @@ public class TripImageService {
             if (choice == null || choice.id() == null || !ids.add(choice.id())
                     || choice.caption() != null && choice.caption().length() > 500) rejectInvalidImageSelection();
             Image image = owned(username, choice.id());
-            if (images.countAttachedTrips(image.getId()) > (trip.getImages().contains(image) ? 1 : 0)) rejectInvalidImageSelection();
+            if (images.countAttachedTrips(image.getId()) > (trip.getImages().contains(image) ? 1 : 0)
+                    || users.existsByProfileImageId(image.getId())) rejectInvalidImageSelection();
             image.setCaption(choice.caption() == null ? "" : choice.caption().strip());
             selected.add(image);
         }
@@ -242,7 +243,8 @@ public class TripImageService {
         for (Image candidate : images.findAbandoned(cutoff)) {
             Image image = images.findLockedById(candidate.getId()).orElse(null);
             if (image == null || image.getCreatedAt() == null || !image.getCreatedAt().isBefore(cutoff)
-                    || images.countAttachedTrips(image.getId()) != 0) continue;
+                    || images.countAttachedTrips(image.getId()) != 0
+                    || users.existsByProfileImageId(image.getId())) continue;
             s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(image.getS3Key()).build());
             images.delete(image);
             deletedImages++;

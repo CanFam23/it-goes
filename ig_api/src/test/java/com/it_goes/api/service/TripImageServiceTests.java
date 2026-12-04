@@ -123,4 +123,17 @@ class TripImageServiceTests {
         assertThat(trip.getCoverImageKey()).isEqualTo("images/uploads/a.jpg");
         assertThat(photo.getCaption()).isEqualTo("Fresh tracks");
     }
+
+    @Test
+    void tripRejectsTheAuthorsProfilePhoto() throws Exception {
+        Trip trip = new Trip("Snow", new User("alice", "a@example.com", "hash", "A", "B", null), null, java.time.LocalDate.now());
+        when(images.findLockedById(11L)).thenReturn(Optional.of(image("alice")));
+        when(users.existsByProfileImageId(11L)).thenReturn(true);
+        var body = mapper.readTree("""
+                {"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"Snow"}]}]}}
+                """);
+        assertThatThrownBy(() -> service().apply("alice", trip, List.of(new TripImageSelection(11L, "")), null, body))
+                .hasMessageContaining("Choose uploaded photos");
+        assertThat(trip.getImages()).isEmpty();
+    }
 }

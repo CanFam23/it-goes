@@ -1,7 +1,9 @@
 package com.it_goes.api.service;
 
+import com.it_goes.api.jpa.model.Image;
 import com.it_goes.api.jpa.model.SocialLink;
 import com.it_goes.api.jpa.model.User;
+import com.it_goes.api.jpa.repo.ImageRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
 import com.it_goes.api.util.enums.Social;
 import com.it_goes.api.util.exception.AccountRequestException;
@@ -21,7 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** The people listed on the About page, and each user's own social links. */
+/** The people listed on the About page, and each user's own social links and photo. */
 @Service
 public class ProfileService {
     private static final Logger logger = LoggerFactory.getLogger(ProfileService.class);
@@ -40,23 +42,23 @@ public class ProfileService {
             Social.YOUTUBE, "YouTube");
 
     private final UserRepository users;
+    private final ImageRepository images;
 
-    public ProfileService(UserRepository users) {
+    public ProfileService(UserRepository users, ImageRepository images) {
         this.users = users;
+        this.images = images;
     }
 
     @Transactional(readOnly = true)
     public List<Person> listPeople() {
-        // Photos come later; until then every card shows the placeholder.
         return users.findAboutPeople().stream()
-                .map(user -> new Person(user.getFirstName(), null, links(user)))
+                .map(user -> new Person(user.getFirstName(), photoUrl(user), links(user)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public Profile getProfile(String username) {
-        final User user = user(username);
-        return new Profile(user.isShowOnAbout(), links(user));
+        return profile(user(username));
     }
 
     /** Replaces all of the user's links with the given ones; an empty list removes them all. */
@@ -74,7 +76,37 @@ public class ProfileService {
         users.flush();
         validated.forEach(user::addSocialLink);
         logger.info("updateLinks: User #{} saved {} social link(s)", user.getId(), validated.size());
-        return new Profile(user.isShowOnAbout(), links(user));
+        return profile(user);
+    }
+
+    /**
+     * Sets the user's profile photo to an image they uploaded that isn't in a trip. The replaced photo is left
+     * for the abandoned-image cleanup.
+     */
+    @Transactional
+    public Profile setPhoto(String username, Long imageId) {
+        if (imageId == null) {
+            throw badRequest("Choose a photo to upload.");
+        }
+        final User user = user(username);
+        final Image image = images.findLockedById(imageId).orElseThrow(() -> new NotFoundException("Image not found."));
+        if (image.getOwner() == null || !image.getOwner().getUsername().equals(username)) {
+            throw new AccountRequestException(HttpStatus.FORBIDDEN, "Only the image owner can use this photo.");
+        }
+        if (images.countAttachedTrips(image.getId()) > 0) {
+            throw badRequest("That photo is in a trip. Upload a new photo for your profile.");
+        }
+        user.setProfileImage(image);
+        logger.info("setPhoto: User #{} set image #{} as their profile photo", user.getId(), image.getId());
+        return profile(user);
+    }
+
+    private static Profile profile(User user) {
+        return new Profile(user.isShowOnAbout(), photoUrl(user), links(user));
+    }
+
+    private static String photoUrl(User user) {
+        return user.getProfileImage() == null ? null : ImageService.buildImageUrl(user.getProfileImage().getS3Key());
     }
 
     private static SocialLink validate(Link link, Set<Social> seen) {
@@ -133,5 +165,5 @@ public class ProfileService {
 
     public record Link(Social platform, String handle, String url) {}
     public record Person(String name, String photoUrl, List<Link> links) {}
-    public record Profile(boolean showOnAbout, List<Link> links) {}
+    public record Profile(boolean showOnAbout, String photoUrl, List<Link> links) {}
 }

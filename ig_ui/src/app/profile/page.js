@@ -4,7 +4,7 @@ import { UserRound } from "lucide-react";
 import Title from "@/components/Title";
 import { getCurrentUser } from "@/lib/auth";
 import InviteUserSection from "@/components/InviteUserSection";
-import SocialLinksSection from "@/components/SocialLinksSection";
+import AboutCardSection from "@/components/AboutCardSection";
 
 export const metadata = {
   title: "Profile",
@@ -60,7 +60,7 @@ export default async function ProfilePage() {
         </div>
 
         <div className="mt-8">
-          <SocialLinksSection name={displayName} />
+          <AboutCardSection name={displayName} />
         </div>
       </div>
     </section>

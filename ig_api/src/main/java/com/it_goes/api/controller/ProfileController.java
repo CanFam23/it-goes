@@ -4,6 +4,7 @@ import com.it_goes.api.service.ProfileService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,5 +33,11 @@ public class ProfileController {
         return service.updateLinks(auth.getName(), request.links());
     }
 
+    @PutMapping("/me/profile/photo")
+    public ProfileService.Profile setPhoto(Authentication auth, @RequestBody PhotoRequest request) {
+        return service.setPhoto(auth.getName(), request.imageId());
+    }
+
     public record ProfileRequest(List<ProfileService.Link> links) {}
+    public record PhotoRequest(Long imageId) {}
 }

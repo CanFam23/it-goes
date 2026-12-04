@@ -60,7 +60,7 @@ class ProfilePathTests {
     void editsUseTheAuthenticatedNameAndRejectCrossSiteOrigins() throws Exception {
         final List<ProfileService.Link> links = List.of(
                 new ProfileService.Link(Social.INSTAGRAM, "alice.skis", "https://www.instagram.com/alice.skis"));
-        when(service.updateLinks("alice", links)).thenReturn(new ProfileService.Profile(true, links));
+        when(service.updateLinks("alice", links)).thenReturn(new ProfileService.Profile(true, null, links));
 
         mvc.perform(patch("/me/profile").header("Origin", "http://localhost:3000")
                 .contentType("application/json").content(LINKS))
@@ -92,5 +92,31 @@ class ProfilePathTests {
                 .content("{\"links\":[{\"platform\":\"MYSPACE\",\"handle\":\"a\",\"url\":\"https://myspace.com/a\"}]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void settingAPhotoNeedsLoginAnAllowedOriginAndUsesTheAuthenticatedName() throws Exception {
+        mvc.perform(put("/me/profile/photo").header("Origin", "http://localhost:3000")
+                .contentType("application/json").content("{\"imageId\":8}"))
+                .andExpect(status().isUnauthorized());
+        verify(service, never()).setPhoto(any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void settingAPhotoReturnsTheNewPhotoUrl() throws Exception {
+        when(service.setPhoto("alice", 8L)).thenReturn(
+                new ProfileService.Profile(true, "https://images.example.test/images/uploads/8.jpg", List.of()));
+
+        mvc.perform(put("/me/profile/photo").header("Origin", "http://localhost:3000")
+                .contentType("application/json").content("{\"imageId\":8}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photoUrl").value("https://images.example.test/images/uploads/8.jpg"));
+        verify(service).setPhoto("alice", 8L);
+
+        mvc.perform(put("/me/profile/photo").header("Origin", "https://other.example")
+                .contentType("application/json").content("{\"imageId\":8}"))
+                .andExpect(status().isForbidden());
+        verifyNoMoreInteractions(service);
     }
 }

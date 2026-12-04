@@ -1,7 +1,10 @@
 package com.it_goes.api.jpa.repo;
 
+import com.it_goes.api.jpa.model.Image;
+import com.it_goes.api.service.ImageService;
 import com.it_goes.api.service.ProfileService;
 import com.it_goes.api.util.enums.Social;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -15,6 +18,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +42,18 @@ class AboutPeopleTests {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired UserRepository users;
+    @Autowired ImageRepository images;
     @Autowired ProfileService service;
+
+    @BeforeAll
+    static void imageHost() {
+        ImageService.setBaseUrl("https://images.example.test");
+    }
+
+    private void image(long id, long ownerId) {
+        jdbc.update("INSERT INTO image (id,image_name,s3key,owner_id,created_at) VALUES (?,?,?,?,now() - interval '30 days')",
+                id, id + ".jpg", "images/uploads/" + id + ".jpg", ownerId);
+    }
 
     private void user(long id, String name, boolean showOnAbout, Integer aboutOrder) {
         jdbc.update("INSERT INTO it_goes_user (id,email,first_name,hashed_password_string,last_name,username,show_on_about,about_order) "
@@ -89,5 +105,22 @@ class AboutPeopleTests {
 
         assertThat(jdbc.queryForList("SELECT handle FROM social_link WHERE it_goes_user_id = 1", String.class))
                 .containsExactly("new");
+    }
+
+    @Test
+    void replacingAPhotoShowsTheNewOneAndOnlyTheOldOneIsAbandoned() {
+        user(1, "Alice", true, 1);
+        image(10, 1);
+        image(11, 1);
+
+        service.setPhoto("alice", 10L);
+        service.setPhoto("alice", 11L);
+        users.flush();
+
+        assertThat(service.listPeople().getFirst().photoUrl()).isEqualTo("https://images.example.test/images/uploads/11.jpg");
+        assertThat(images.findAbandoned(Instant.now().minus(7, ChronoUnit.DAYS)))
+                .extracting(Image::getId).containsExactly(10L);
+        assertThat(users.existsByProfileImageId(11L)).isTrue();
+        assertThat(users.existsByProfileImageId(10L)).isFalse();
     }
 }
