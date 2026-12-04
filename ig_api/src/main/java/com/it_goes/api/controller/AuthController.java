@@ -85,13 +85,7 @@ public class AuthController {
             MDC.put(RequestLoggingFilter.USER_ID, String.valueOf(userDetails.getUser().getId()));
             logger.info("Signed in user #{}", userDetails.getUser().getId());
 
-            final ResponseCookie cookie = ResponseCookie.from("token", jwt)
-                    .httpOnly(true)
-                    .secure(secureCookie)
-                    .sameSite("Lax")
-                    .path("/")
-                    .maxAge(86400)
-                    .build();
+            final ResponseCookie cookie = JwtUtils.authCookie(jwt, secureCookie);
 
             return ResponseEntity
                     .ok()

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Eye, EyeOff, X, Check } from "lucide-react";
 import { requestJson } from "@/lib/requestJson.mjs";
+import { PASSWORD_REQUIREMENTS } from "@/lib/password.mjs";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -20,16 +21,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const requirements = [
-    { label: "At least 8 characters", test: (pw) => pw.length >= 8 },
-    { label: "One uppercase letter", test: (pw) => /[A-Z]/.test(pw) },
-    { label: "One lowercase letter", test: (pw) => /[a-z]/.test(pw) },
-    { label: "One number", test: (pw) => /\d/.test(pw) },
-    {
-      label: "One special character",
-      test: (pw) => /[!@#$%^&*(),.?":{}|<>]/.test(pw),
-    },
-  ];
+  const requirements = PASSWORD_REQUIREMENTS;
 
   const passwordsMatch = password === confirmPassword && confirmPassword !== "";
   const allRequirementsMet = requirements.every((req) => req.test(password));

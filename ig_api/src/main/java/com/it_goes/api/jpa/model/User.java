@@ -54,6 +54,15 @@ public class User {
     @Column(nullable = false)
     private String lastName;
 
+    /** Sign-in tokens carry this number; raising it signs out every token issued before. */
+    @Column(name = "session_version", nullable = false)
+    private int sessionVersion;
+
+    /** Signs out every existing session, e.g. after a password change. */
+    public void endOtherSessions() {
+        sessionVersion++;
+    }
+
     /** Whether this user appears on the About page. */
     @Setter
     @Column(name = "show_on_about", nullable = false)

@@ -42,6 +42,13 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 String username = jwtUtils.getUserNameFromJwtToken(jwt);
 
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                if (userDetails instanceof UserDetailsImpl details && details.getUser() != null
+                        && jwtUtils.getSessionVersion(jwt) != details.getUser().getSessionVersion()) {
+                    // Issued before a password change; the request continues unauthenticated.
+                    logger.debug("Rejected JWT from an ended session");
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails,

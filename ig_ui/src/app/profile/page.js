@@ -5,6 +5,7 @@ import Title from "@/components/Title";
 import { getCurrentUser } from "@/lib/auth";
 import InviteUserSection from "@/components/InviteUserSection";
 import AboutCardSection from "@/components/AboutCardSection";
+import ChangePasswordSection from "@/components/ChangePasswordSection";
 
 export const metadata = {
   title: "Profile",
@@ -61,6 +62,10 @@ export default async function ProfilePage() {
 
         <div className="mt-8">
           <AboutCardSection name={displayName} />
+        </div>
+
+        <div className="mt-8">
+          <ChangePasswordSection />
         </div>
       </div>
     </section>

@@ -138,4 +138,10 @@ public interface UserService {
     AccessCode issueAccessCode(String email);
 
     Optional<User> createUserWithAccessCode(UserDto userDto, String accessCode);
+
+    /**
+     * Changes the user's password after checking their current one, and ends every existing session.
+     * @return the updated user, for issuing a new sign-in token
+     */
+    User changePassword(String username, String currentPassword, String newPassword, String confirmPassword);
 }

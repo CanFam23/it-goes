@@ -9,6 +9,7 @@ import com.it_goes.api.jpa.projection.FirstNameDaysYear;
 import com.it_goes.api.jpa.repo.AccessCodeRepository;
 import com.it_goes.api.jpa.repo.SeasonRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
+import com.it_goes.api.util.exception.AccountRequestException;
 import com.it_goes.api.util.exception.NotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeAll;
@@ -768,5 +769,38 @@ public class UserServiceTests {
         assertThatThrownBy(() -> userService.createUserWithAccessCode(dto, code.getCode()))
                 .hasMessage("This access code has expired.");
         verify(userRepo, never()).save(any());
+    }
+
+    @Test
+    void changePasswordSavesTheNewHashAndEndsOtherSessions() {
+        final User alice = new User("alice", "alice@example.com", "old-hash", "Alice", "Skier", null);
+        when(userRepo.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(passwordEncoder.matches("Old-pass1!", "old-hash")).thenReturn(true);
+        when(passwordEncoder.encode("New-pass2!")).thenReturn("new-hash");
+
+        final User saved = userService.changePassword("alice", "Old-pass1!", "New-pass2!", "New-pass2!");
+
+        assertThat(saved.getHashedPasswordString()).isEqualTo("new-hash");
+        assertThat(saved.getSessionVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void changePasswordRejectsBadInputWithoutChangingAnything() {
+        final User alice = new User("alice", "alice@example.com", "old-hash", "Alice", "Skier", null);
+        when(userRepo.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(passwordEncoder.matches(anyString(), eq("old-hash"))).thenAnswer(call -> "Old-pass1!".equals(call.getArgument(0)));
+
+        assertThatThrownBy(() -> userService.changePassword("alice", "wrong", "New-pass2!", "New-pass2!"))
+                .isInstanceOf(AccountRequestException.class).hasMessageContaining("current password is incorrect");
+        assertThatThrownBy(() -> userService.changePassword("alice", "Old-pass1!", "New-pass2!", "New-pass3!"))
+                .isInstanceOf(AccountRequestException.class).hasMessageContaining("do not match");
+        assertThatThrownBy(() -> userService.changePassword("alice", "Old-pass1!", "weak", "weak"))
+                .isInstanceOf(AccountRequestException.class).hasMessageContaining("requirements");
+        assertThatThrownBy(() -> userService.changePassword("alice", "Old-pass1!", "Old-pass1!", "Old-pass1!"))
+                .isInstanceOf(AccountRequestException.class).hasMessageContaining("different");
+
+        assertThat(alice.getHashedPasswordString()).isEqualTo("old-hash");
+        assertThat(alice.getSessionVersion()).isZero();
+        verify(passwordEncoder, never()).encode(any());
     }
 }

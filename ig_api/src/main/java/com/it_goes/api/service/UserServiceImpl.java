@@ -333,4 +333,28 @@ public class UserServiceImpl implements UserService{
         accessCodeRepo.save(code);
         return user;
     }
+
+    @Override
+    @Transactional
+    public User changePassword(String username, String currentPassword, String newPassword, String confirmPassword) {
+        final User user = userRepo.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("User not found."));
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getHashedPasswordString())) {
+            logger.info("changePassword: User #{} gave a wrong current password", user.getId());
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Your current password is incorrect.");
+        }
+        if (newPassword == null || !newPassword.equals(confirmPassword)) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "New passwords do not match.");
+        }
+        if (!UserService.validatePassword(newPassword)) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Password does not meet the requirements shown on this form.");
+        }
+        if (newPassword.equals(currentPassword)) {
+            throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose a password different from your current one.");
+        }
+        user.setHashedPasswordString(passwordEncoder.encode(newPassword));
+        user.endOtherSessions();
+        logger.info("changePassword: User #{} changed their password; other sessions ended", user.getId());
+        return user;
+    }
 }

@@ -38,4 +38,30 @@ class AuthTokenFilterTests {
 
         assertThat(SecurityContextHolder.getContext().getAuthentication().getName()).isEqualTo("nclouse");
     }
+
+    @Test
+    void tokenFromBeforeAPasswordChangeIsIgnored() throws Exception {
+        JwtUtils jwtUtils = mock(JwtUtils.class);
+        UserDetailsServiceImpl userDetailsService = mock(UserDetailsServiceImpl.class);
+        AuthTokenFilter filter = new AuthTokenFilter();
+        ReflectionTestUtils.setField(filter, "jwtUtils", jwtUtils);
+        ReflectionTestUtils.setField(filter, "userDetailsService", userDetailsService);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie("token", "old-token"));
+        com.it_goes.api.jpa.model.User user =
+                new com.it_goes.api.jpa.model.User("nclouse", "nick@test.com", "hash", "Nick", "Clouse", null);
+        user.endOtherSessions();
+        when(jwtUtils.validateJwtToken("old-token")).thenReturn(true);
+        when(jwtUtils.getUserNameFromJwtToken("old-token")).thenReturn("nclouse");
+        when(jwtUtils.getSessionVersion("old-token")).thenReturn(0);
+        when(userDetailsService.loadUserByUsername("nclouse"))
+                .thenReturn(new com.it_goes.api.config.security.user.UserDetailsImpl(user));
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        // The request still goes on, unauthenticated.
+        assertThat(chain.getRequest()).isSameAs(request);
+    }
 }

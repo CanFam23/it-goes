@@ -360,6 +360,40 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { description: Authentication required }
         '403': { description: Request origin is not allowed }
+  /me/password:
+    put:
+      summary: Change the signed-in user's password
+      description: >-
+        Requires an allowed Origin header and the current password. The new password needs at least
+        8 characters with an uppercase letter, a lowercase letter, a number, and a special character,
+        and must differ from the current one. Every other session is signed out; the response sets a
+        fresh sign-in cookie so this one stays signed in. Attempts share the per-account sign-in limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword, confirmPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string }
+                confirmPassword: { type: string }
+      responses:
+        '200':
+          description: Password changed; Set-Cookie carries the new sign-in token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+              example: { message: "Password changed. You've been signed out everywhere else." }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+        '403': { description: Request origin is not allowed }
+        '429': { description: Too many attempts; Retry-After gives the wait in seconds }
   /me/profile/photo:
     put:
       summary: Set or replace the signed-in user's profile photo
