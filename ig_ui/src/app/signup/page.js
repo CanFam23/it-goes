@@ -221,21 +221,6 @@ export default function SignupPage() {
           )}
         </div>
 
-        {/* <div className="flex flex-col">
-          <label htmlFor="profilePic">Profile Picture (Optional)</label>
-          <input
-            type="file"
-            id="profilePic"
-            name="profilePic"
-            accept="image/*"
-            className="text-sm text-gray-600 cursor-pointer
-          file:bg-[var(--background-btn)] file:border-[var(--border-btn)]
-          file:font-bold file:border-2 file:rounded-xl file:py-[5px] file:px-[10px]
-          file:mr-4 file:cursor-pointer
-          hover:file:bg-gray-100 hover:file:border-black"
-          />
-        </div> */}
-
         {error && (
           <div style={{ color: "red" }} className="text-sm">
             {error}

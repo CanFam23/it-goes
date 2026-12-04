@@ -365,7 +365,7 @@ public class UserServiceTests {
 
     @Test
     void createUser_usernameExists_returnsEmpty() {
-        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln", null);
+        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln");
 
         when(userRepo.existsByUsername("validUser")).thenReturn(true);
 
@@ -379,7 +379,7 @@ public class UserServiceTests {
 
     @Test
     void createUser_emailExists_returnsEmpty() {
-        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln", null);
+        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln");
 
         when(userRepo.existsByUsername("validUser")).thenReturn(false);
         when(userRepo.existsByEmail("email@test.com")).thenReturn(true);
@@ -394,7 +394,7 @@ public class UserServiceTests {
 
     @Test
     void createUser_validDto_savesAndReturnsUser() {
-        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln", null);
+        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln");
 
         User saved = new User("validUser","email@test.com","ENCODED","fn","ln",null);
         ReflectionTestUtils.setField(saved, "id", 10L);
@@ -416,7 +416,7 @@ public class UserServiceTests {
 
     @Test
     void createUser_repoThrows_returnsEmpty() {
-        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln", null);
+        UserDto dto = new UserDto("validUser", "email@test.com", "Valid123!", "fn", "ln");
 
         when(userRepo.existsByUsername("validUser")).thenReturn(false);
         when(userRepo.existsByEmail("email@test.com")).thenReturn(false);
@@ -697,7 +697,7 @@ public class UserServiceTests {
     @Test
     void createUserWithAccessCode_registeredEmailCannotConsumeCode() {
         AccessCode code = new AccessCode("friend@test.com");
-        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last", null);
+        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last");
         when(accessCodeRepo.findByCodeForUpdate(code.getCode())).thenReturn(Optional.of(code));
         when(userRepo.existsByEmail("friend@test.com")).thenReturn(true);
 
@@ -709,7 +709,7 @@ public class UserServiceTests {
     @Test
     void createUserWithAccessCode_validCodeCreatesUserAndConsumesCode() {
         AccessCode code = new AccessCode("friend@test.com");
-        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last", null);
+        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last");
         User saved = new User("friend", "friend@test.com", "ENCODED", "First", "Last", null);
         when(accessCodeRepo.findByCodeForUpdate(code.getCode())).thenReturn(Optional.of(code));
         when(passwordEncoder.encode("Valid123!")).thenReturn("ENCODED");
@@ -725,7 +725,7 @@ public class UserServiceTests {
     @Test
     void createUserWithAccessCode_failedUserCreationKeepsCodeUsable() {
         AccessCode code = new AccessCode("friend@test.com");
-        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last", null);
+        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last");
         when(accessCodeRepo.findByCodeForUpdate(code.getCode())).thenReturn(Optional.of(code));
         when(userRepo.existsByUsername("friend")).thenReturn(true);
 
@@ -738,7 +738,7 @@ public class UserServiceTests {
     @Test
     void createUserWithAccessCode_wrongEmailCannotCreateUser() {
         AccessCode code = new AccessCode("friend@test.com");
-        UserDto dto = new UserDto("other", "other@test.com", "Valid123!", "First", "Last", null);
+        UserDto dto = new UserDto("other", "other@test.com", "Valid123!", "First", "Last");
         when(accessCodeRepo.findByCodeForUpdate(code.getCode())).thenReturn(Optional.of(code));
 
         assertThatThrownBy(() -> userService.createUserWithAccessCode(dto, code.getCode()))
@@ -751,7 +751,7 @@ public class UserServiceTests {
     void createUserWithAccessCode_usedCodeCannotCreateUser() {
         AccessCode code = new AccessCode("friend@test.com");
         code.setUsed();
-        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last", null);
+        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last");
         when(accessCodeRepo.findByCodeForUpdate(code.getCode())).thenReturn(Optional.of(code));
 
         assertThatThrownBy(() -> userService.createUserWithAccessCode(dto, code.getCode()))
@@ -763,7 +763,7 @@ public class UserServiceTests {
     void createUserWithAccessCode_expiredCodeCannotCreateUser() {
         AccessCode code = new AccessCode("friend@test.com");
         ReflectionTestUtils.setField(code, "expiresAt", LocalDateTime.now().minusMinutes(1));
-        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last", null);
+        UserDto dto = new UserDto("friend", "friend@test.com", "Valid123!", "First", "Last");
         when(accessCodeRepo.findByCodeForUpdate(code.getCode())).thenReturn(Optional.of(code));
 
         assertThatThrownBy(() -> userService.createUserWithAccessCode(dto, code.getCode()))

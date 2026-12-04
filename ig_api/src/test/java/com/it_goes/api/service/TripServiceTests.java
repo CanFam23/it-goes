@@ -310,26 +310,75 @@ public class TripServiceTests {
                 .isInstanceOf(NullPointerException.class);
     }
 
-    @Test
-    void getAllTripFeatureRoutes_nullLineString_stillCreatesFeature() {
-        final Trip t = new Trip("Trip", user, location, LocalDate.of(2025,1,1));
-
-        when(tripRepo.findAll()).thenReturn(List.of(t));
-
-        try (MockedStatic<TripService> mocked = mockStatic(TripService.class, CALLS_REAL_METHODS)) {
-
-            mocked.when(() -> TripService.toLineString(any(Path.class)))
-                    .thenReturn(null);
-
-            final JsonNode result = tripService.getAllTripFeatureRoutes(null);
-
-            final JsonNode feature = result.get("features").get(0);
-
-            assertThat(feature).isNull();
-        }
+    private static List<Long> featureIds(JsonNode features) {
+        final List<Long> ids = new java.util.ArrayList<>();
+        features.forEach(feature -> ids.add(feature.get("properties").get("id").asLong()));
+        return ids;
     }
 
-    // TODO: More testing for getAllTripFeatureRoutes
+    private static GeoJsonDistanceElevation route(long tripId, double miles, double feet) {
+        final GeoJsonDistanceElevation route = mock(GeoJsonDistanceElevation.class);
+        when(route.getGeojson()).thenReturn(
+                "{\"id\":" + tripId + ",\"type\":\"LineString\",\"coordinates\":[[1,2,3,4],[5,6,7,8]]}");
+        when(route.getLengthMi()).thenReturn(miles);
+        when(route.getElevationFt()).thenReturn(feet);
+        return route;
+    }
+
+    @Test
+    void getAllTripFeatureRoutes_buildsEachFeatureFromItsTripAndRoute() {
+        final Trip trip = new Trip("Powder Day", user, location, LocalDate.of(2025, 2, 3));
+        ReflectionTestUtils.setField(trip, "id", 7L);
+        when(tripRepo.findAll()).thenReturn(List.of(trip));
+        final Set<GeoJsonDistanceElevation> routes = Set.of(route(7, 4.5, 1200));
+        when(tripRepo.getAllTripRoutes()).thenReturn(routes);
+
+        final JsonNode feature = tripService.getAllTripFeatureRoutes(null).get("features").get(0);
+
+        assertThat(feature.get("type").asText()).isEqualTo("Feature");
+        final JsonNode properties = feature.get("properties");
+        assertThat(properties.get("id").asLong()).isEqualTo(7);
+        assertThat(properties.get("title").asText()).isEqualTo("Powder Day");
+        assertThat(properties.get("date").asText()).isEqualTo("2025-02-03");
+        assertThat(properties.get("locationName").asText()).isEqualTo(location.toString());
+        assertThat(properties.get("distance").asDouble()).isEqualTo(4.5);
+        assertThat(properties.get("elevation").asDouble()).isEqualTo(1200);
+        // The stored route is passed through as the geometry, including elevation and time.
+        assertThat(feature.get("geometry").get("type").asText()).isEqualTo("LineString");
+        assertThat(feature.get("geometry").get("coordinates").get(1).get(3).asInt()).isEqualTo(8);
+    }
+
+    @Test
+    void getAllTripFeatureRoutes_skipsTripsWithoutARouteAndKeepsTripOrder() {
+        final Trip noRoute = new Trip("No GPS", user, location, LocalDate.of(2025, 1, 3));
+        final Trip later = new Trip("Later", user, location, LocalDate.of(2025, 1, 2));
+        final Trip earlier = new Trip("Earlier", user, location, LocalDate.of(2025, 1, 1));
+        ReflectionTestUtils.setField(noRoute, "id", 3L);
+        ReflectionTestUtils.setField(later, "id", 2L);
+        ReflectionTestUtils.setField(earlier, "id", 1L);
+        when(tripRepo.findAll()).thenReturn(List.of(noRoute, later, earlier));
+        final Set<GeoJsonDistanceElevation> routes = Set.of(route(1, 1, 1), route(2, 2, 2));
+        when(tripRepo.getAllTripRoutes()).thenReturn(routes);
+
+        final JsonNode features = tripService.getAllTripFeatureRoutes(null).get("features");
+
+        assertThat(featureIds(features)).containsExactly(2L, 1L);
+    }
+
+    @Test
+    void getAllTripFeatureRoutes_seasonFilterLeavesOutOtherSeasonsRoutes() {
+        final Trip inSeason = new Trip("In season", user, location, LocalDate.of(2025, 1, 1));
+        ReflectionTestUtils.setField(inSeason, "id", 1L);
+        when(tripRepo.findAllBySeasonId(5L)).thenReturn(List.of(inSeason));
+        // Routes are loaded for every trip; only the season's trips become features.
+        final Set<GeoJsonDistanceElevation> routes = Set.of(route(1, 1, 1), route(2, 2, 2));
+        when(tripRepo.getAllTripRoutes()).thenReturn(routes);
+
+        final JsonNode features = tripService.getAllTripFeatureRoutes(5L).get("features");
+
+        assertThat(featureIds(features)).containsExactly(1L);
+        verify(tripRepo, never()).findAll();
+    }
 
     @Test
     void getAllTripFeatureRoutes_includesEveryStoredRoute() {

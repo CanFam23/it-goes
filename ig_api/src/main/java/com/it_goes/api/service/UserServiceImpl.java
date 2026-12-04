@@ -195,7 +195,7 @@ public class UserServiceImpl implements UserService{
                 this.passwordEncoder.encode(userDto.password()),
                 userDto.firstName(),
                 userDto.lastName(),
-                userDto.profileImage()
+                null // Photos are set later, from /profile
         );
 
         try {
@@ -324,7 +324,7 @@ public class UserServiceImpl implements UserService{
         }
 
         final UserDto normalizedUser = new UserDto(userDto.username(), normalizedEmail, userDto.password(),
-                userDto.firstName(), userDto.lastName(), userDto.profileImage());
+                userDto.firstName(), userDto.lastName());
         final Optional<User> user = createUser(normalizedUser);
         if (user.isEmpty()) {
             throw new IllegalStateException("Could not create account");

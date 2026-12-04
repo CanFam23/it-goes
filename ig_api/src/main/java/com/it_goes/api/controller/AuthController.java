@@ -121,8 +121,7 @@ public class AuthController {
                 signUpRequest.getEmail(),
                 signUpRequest.getPassword(),
                 signUpRequest.getFirstName(),
-                signUpRequest.getLastName(),
-                null // TODO Need to handle saving images, prob in service
+                signUpRequest.getLastName()
         ), signUpRequest.getAccessCode()).orElse(null);
 
         if (newUser == null) {
