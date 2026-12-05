@@ -36,16 +36,47 @@ docker compose logs -f api
 - **UI build settings:** `NEXT_PUBLIC_MAPBOX_TOKEN` and the `IMAGES_*` values. Changing one means rebuilding the `ui` image.
 - **Fixed by the compose file:** `CORS_ALLOWED_ORIGINS` is always `https://$DOMAIN`, and `AUTH_COOKIE_SECURE` is always `true`.
 
-On the server, the deploy job writes this file from SSM Parameter Store.
+On the server, the deploy job writes this file from SSM Parameter Store (see [Deploys](#deploys)).
 
-## Still to do
+## Deploys
 
-- **CI deploy:** build ARM images in CI, push them to ECR, and deploy them over SSM.
-- **AWS setup guide:**
-  - **Instance:** the EC2 instance, with IMDSv2 hop limit 2 so containers can use the instance role.
-  - **Instance role:** S3 access scoped to the bucket, plus ECR pull.
-  - **GitHub access:** the OIDC deploy role.
-  - **Secrets:** the parameters in SSM Parameter Store.
-  - **Backups:** EBS snapshots.
-- **Data:** move existing data with `pg_dump -Fc` / `pg_restore`. Use the custom format, which includes the large objects that trip descriptions are stored in.
-- **Domain:** point DNS at the instance's Elastic IP. Add `https://$DOMAIN` to the S3 bucket's CORS rules.
+Every push to `main` deploys once all CI checks pass. The `deploy-production` job in `.github/workflows/ci.yml`:
+
+1. Signs in to AWS as the `it-goes-github-deploy` role through GitHub OIDC (no stored AWS keys).
+2. Builds the `api` and `ui` images on an ARM runner and pushes them to ECR, tagged with the commit SHA. The `db` image is tagged with the hash of `deploy/db/` and only rebuilt when that folder changes, so Postgres doesn't restart on every deploy.
+3. Sends the `deploy/` files and `deploy/server-deploy.sh` to the server with SSM Run Command, then waits for the result.
+
+`server-deploy.sh` runs on the server as root, in `/opt/it-goes`. It writes `.env` from SSM Parameter Store (`/it-goes/prod/*`), pulls the images, runs `docker compose up -d`, and fails unless `https://$DOMAIN/api/health/ready` answers within 5 minutes. The `api` and `ui` containers are recreated, so the site is down for a few seconds during a deploy.
+
+The job reads these GitHub Actions **variables** (not secrets):
+
+| Variable | Value |
+| --- | --- |
+| `AWS_REGION` | Region of the ECR repos, instance, and parameters |
+| `AWS_DEPLOY_ROLE_ARN` | ARN of the deploy role |
+| `EC2_INSTANCE_ID` | The production instance |
+| `DOMAIN` | Public hostname, without `https://` |
+| `BACKUP_BUCKET` | S3 bucket for the nightly database dumps |
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Baked into the UI image; ships to browsers anyway |
+
+**Roll back:** re-run the `deploy-production` job from an earlier successful run. ECR keeps the last 5 images per repository. Database migrations do not roll back.
+
+**Shell access:** there is no SSH. Use Session Manager (EC2 console → Connect, or `aws ssm start-session --target <instance-id>`), then `cd /opt/it-goes && sudo docker compose logs -f api`.
+
+## Backups
+
+- **Database:** a systemd timer (`it-goes-backup.timer`, installed by each deploy) runs `deploy/backup/backup.sh` at 08:00 UTC. It dumps `it_goes` with `pg_dump -Fc`, which keeps the large objects that trip descriptions are stored in, and uploads it to `s3://$BACKUP_BUCKET/nightly/`. The bucket's lifecycle rule expires old dumps. Run one by hand with `sudo systemctl start it-goes-backup`, then check `journalctl -u it-goes-backup -n 20`.
+- **Disk:** Data Lifecycle Manager snapshots volumes tagged `Backup=daily` every day and keeps 7.
+- **Restore a dump:** stop `api` and `ui`, recreate the database, and run `pg_restore` as below. To move existing data onto a new server, upload a local `pg_dump -Fc` to the backups bucket first.
+
+```bash
+cd /opt/it-goes
+sudo docker compose stop api ui
+aws s3 cp s3://<backup bucket>/nightly/<file>.dump /tmp/restore.dump
+sudo docker compose exec -T db dropdb -U postgres it_goes
+sudo docker compose exec -T db createdb -U postgres -O it_goes_app it_goes
+sudo docker compose exec -T db psql -U postgres -d it_goes -c "CREATE EXTENSION IF NOT EXISTS postgis"
+sudo docker compose exec -T db pg_restore -U postgres -d it_goes --no-owner --role=it_goes_app < /tmp/restore.dump
+sudo docker compose up -d
+rm /tmp/restore.dump
+```
