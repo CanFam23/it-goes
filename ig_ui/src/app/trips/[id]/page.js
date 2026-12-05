@@ -10,6 +10,39 @@ import {getCurrentUser} from "@/lib/auth";
 import { getTrip, tripRouteCollection } from "@/lib/getTrip.mjs";
 import { PublicNotFoundError } from "@/lib/publicApi.mjs";
 import { getPublicJson } from "@/lib/publicApi.mjs";
+import { metaDescription, siteUrl, tripJsonLd } from "@/lib/site.mjs";
+import { cache } from "react";
+
+// One API call per request, shared by generateMetadata and the page.
+const loadTrip = cache((id) => getTrip(id));
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  if (!/^[1-9]\d*$/.test(id)) return {};
+  let trip;
+  try {
+    trip = await loadTrip(id);
+  } catch {
+    return { title: "Trip" };
+  }
+  const description = metaDescription(trip.desc) || `${trip.title}: a trip report from ${trip.locationName}.`;
+  return {
+    title: trip.title,
+    description,
+    alternates: { canonical: `/trips/${trip.id}` },
+    openGraph: {
+      type: "article",
+      title: trip.title,
+      description,
+      url: `/trips/${trip.id}`,
+      publishedTime: trip.datePosted || trip.dateOfTrip,
+      modifiedTime: trip.dateUpdated || undefined,
+      authors: trip.authorName ? [trip.authorName] : undefined,
+      // Without a cover photo, the site-wide preview image from the root layout is used.
+      ...(trip.imageURL && { images: [{ url: trip.imageURL, alt: trip.title }] }),
+    },
+  };
+}
 
 function inlinePhotoIds(node, result = new Set()) {
   if (node?.type === "image") result.add(node.imageId);
@@ -23,7 +56,7 @@ export default async function TripDetail({ params }) {
 
   let trip, images;
   try {
-    [trip, images] = await Promise.all([getTrip(id), getPublicJson(`trips/${id}/images`)]);
+    [trip, images] = await Promise.all([loadTrip(id), getPublicJson(`trips/${id}/images`)]);
   } catch (error) {
     if (error instanceof PublicNotFoundError) notFound();
     return <ErrorMessage message="Unable to load this trip. Please try again shortly." />;
@@ -41,6 +74,9 @@ export default async function TripDetail({ params }) {
 
   return (
     <article className="w-full max-w-5xl mx-auto bg-background p-5 md:p-10 shadow-lg">
+      {/* Structured data for search engines; a data block, so the CSP does not run it. */}
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: tripJsonLd(trip, `${siteUrl()}/trips/${trip.id}`) }} />
       <header className="border-b-2 border-black pb-8">
         <Link href="/trips" className="font-anon text-sm font-bold hover:underline">← All trips</Link>
         <p className="mt-8 font-anon text-sm font-bold uppercase tracking-widest text-amber-700">Trip report</p>

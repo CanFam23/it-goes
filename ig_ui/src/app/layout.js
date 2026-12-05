@@ -3,13 +3,24 @@ import "./globals.css";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { getCurrentUser } from "@/lib/auth";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site.mjs";
 
 export const metadata = {
+  // Makes relative link-preview and canonical URLs absolute.
+  metadataBase: new URL(siteUrl()),
   title: {
-    template: "%s | It Goes",
-    default: "It Goes",
+    template: `%s | ${SITE_NAME}`,
+    default: SITE_NAME,
   },
-  description: "Ski Blog",
+  description: SITE_DESCRIPTION,
+  // Link previews (iMessage, Slack, social). Trip pages override these with the trip's own.
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "en_US",
+    images: [{ url: "/images/group_pic.jpg", width: 2048, height: 1152 }],
+  },
+  twitter: { card: "summary_large_image" },
   keywords: [
     "Ski Blog",
     "Ski",
