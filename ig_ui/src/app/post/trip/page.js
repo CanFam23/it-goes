@@ -3,7 +3,7 @@ import {getCurrentUser} from "@/lib/auth";
 import Title from "@/components/Title";
 import TripCreateForm from "@/components/TripCreateForm";
 
-export const metadata = {title: "Create a trip"};
+export const metadata = {title: "Create a trip", robots: { index: false }};
 
 export default async function PostTripPage() {
   if (!(await getCurrentUser())) redirect("/login");

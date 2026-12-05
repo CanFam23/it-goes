@@ -69,6 +69,8 @@ services:
     environment:
       # Server-side page fetches (publicApi.mjs, auth.js) read this at runtime.
       BACKEND_URL: http://api:8080
+      # Public origin for link previews, canonical URLs, robots.txt, and the sitemap.
+      SITE_URL: https://${DOMAIN}
     mem_limit: 384m
     logging: *logging
 

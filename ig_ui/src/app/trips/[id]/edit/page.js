@@ -7,7 +7,7 @@ import ErrorMessage from "@/components/ErrorMessage";
 import Title from "@/components/Title";
 import TripCreateForm from "@/components/TripCreateForm";
 
-export const metadata = {title: "Edit trip"};
+export const metadata = {title: "Edit trip", robots: { index: false }};
 
 export default async function EditTripPage({params}) {
   const {id} = await params;

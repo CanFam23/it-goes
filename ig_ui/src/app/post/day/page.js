@@ -3,7 +3,7 @@ import {getCurrentUser} from "@/lib/auth";
 import Title from "@/components/Title";
 import SkiDayForm from "@/components/SkiDayForm";
 
-export const metadata = {title: "Log a ski day"};
+export const metadata = {title: "Log a ski day", robots: { index: false }};
 
 export default async function PostDayPage() {
   if (!(await getCurrentUser())) redirect("/login");

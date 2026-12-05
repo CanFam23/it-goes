@@ -10,6 +10,7 @@ import ChangePasswordSection from "@/components/ChangePasswordSection";
 export const metadata = {
   title: "Profile",
   description: "Your It Goes profile",
+  robots: { index: false },
 };
 
 export default async function ProfilePage() {

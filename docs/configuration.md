@@ -42,6 +42,7 @@ Locally, put these in `ig_ui/.env.local` (git-ignored; copy `ig_ui/.env.example`
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_MAPBOX_TOKEN` | for `/map` | none | Mapbox GL public token. |
 | `BACKEND_URL` | no | `http://localhost:8080` | Target of the `/api/:path*` rewrite. |
+| `SITE_URL` | no | `http://localhost:3000` | Public origin for link previews, canonical URLs, `robots.txt`, and the sitemap. Read at runtime; production sets `https://$DOMAIN`. |
 | `IMAGES_BASE_URL` | no | same as backend | CloudFront host for the CSP `img-src` and the `next/image` allowed host. |
 | `IMAGES_BUCKET` | no | `it-goes` | With `IMAGES_REGION`, forms the S3 origin allowed in CSP `connect-src` for browser uploads. |
 | `IMAGES_REGION` | no | `us-east-2` | See above. |

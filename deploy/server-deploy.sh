@@ -44,6 +44,13 @@ docker logout "$registry"
 
 echo "== Start"
 docker compose up -d --no-build --remove-orphans
+# Caddy reads its config only at start, and unpacking the bundle replaces the bind-mounted
+# Caddyfile (a new file the running container can't see). Restart Caddy when it changed.
+caddy_sha=$(sha256sum Caddyfile | cut -d' ' -f1)
+if [ "$(cat .caddyfile.sha 2> /dev/null)" != "$caddy_sha" ]; then
+  docker compose restart caddy
+  echo "$caddy_sha" > .caddyfile.sha
+fi
 
 echo "== Wait for https://$DOMAIN/api/health/ready"
 ready=0
