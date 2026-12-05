@@ -67,6 +67,7 @@ function Hamburger(props) {
       href={link}
       key={key}
       className="font-anon font-bold text-2xl text-nowrap py-2 pr-15 hover:underline"
+      onClick={() => props.setDisplay(false)} // Navigate, then hide the menu
     >
       {key}
     </Link>
@@ -77,10 +78,10 @@ function Hamburger(props) {
       <div
         // Allow user to click out of menu to hide it
         onClick={() => props.setDisplay(false)}
-        className="fixed bg-black/20 top-0 left-0 w-full h-full">
+        className="fixed z-40 bg-black/20 top-0 left-0 w-full h-full">
       </div>
       <nav
-        className="bg-background fixed top-0 right-0 flex flex-col h-full
+        className="bg-background fixed z-50 top-0 right-0 flex flex-col h-full
         border-black border-l-2 p-2 animate-slide-in"
       >
         <button onClick={() => props.setDisplay(false)}
