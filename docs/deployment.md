@@ -65,7 +65,7 @@ The job reads these GitHub Actions **variables** (not secrets):
 
 ## Backups
 
-- **Database:** a systemd timer (`it-goes-backup.timer`, installed by each deploy) runs `deploy/backup/backup.sh` at 08:00 UTC. It dumps `it_goes` with `pg_dump -Fc`, which keeps the large objects that trip descriptions are stored in, and uploads it to `s3://$BACKUP_BUCKET/nightly/`. The bucket's lifecycle rule expires old dumps. Run one by hand with `sudo systemctl start it-goes-backup`, then check `journalctl -u it-goes-backup -n 20`.
+- **Database:** a systemd timer (`it-goes-backup.timer`, installed by each deploy) runs `deploy/backup/backup.sh` at 08:00 UTC. It dumps `it_goes` with `pg_dump -Fc`, which keeps the large objects that trip descriptions are stored in, and uploads it to `s3://$BACKUP_BUCKET/nightly/`. The bucket's lifecycle rule expires old dumps. Run one by hand with `sudo systemctl start it-goes-backup`, then check `sudo journalctl -u it-goes-backup -n 20`.
 - **Disk:** Data Lifecycle Manager snapshots volumes tagged `Backup=daily` every day and keeps 7.
 - **Restore a dump:** stop `api` and `ui`, recreate the database, and run `pg_restore` as below. To move existing data onto a new server, upload a local `pg_dump -Fc` to the backups bucket first.
 

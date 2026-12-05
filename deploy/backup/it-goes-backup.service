@@ -1,5 +1,5 @@
 # Installed by server-deploy.sh. Started by it-goes-backup.timer; run once by hand with
-#   sudo systemctl start it-goes-backup && journalctl -u it-goes-backup -n 20
+#   sudo systemctl start it-goes-backup && sudo journalctl -u it-goes-backup -n 20
 [Unit]
 Description=Back up the it_goes database to S3
 Requires=docker.service
