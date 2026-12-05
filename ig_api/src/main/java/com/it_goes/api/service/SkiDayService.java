@@ -1,9 +1,11 @@
 package com.it_goes.api.service;
 
 import com.it_goes.api.jpa.model.Location;
+import com.it_goes.api.jpa.model.Season;
 import com.it_goes.api.jpa.model.SkiDayLog;
 import com.it_goes.api.jpa.model.User;
 import com.it_goes.api.jpa.repo.LocationRepository;
+import com.it_goes.api.jpa.repo.SeasonRepository;
 import com.it_goes.api.jpa.repo.SkiDayLogRepository;
 import com.it_goes.api.jpa.repo.UserRepository;
 import com.it_goes.api.util.exception.AccountRequestException;
@@ -24,18 +26,21 @@ public class SkiDayService {
     private final SkiDayLogRepository logs;
     private final UserRepository users;
     private final LocationRepository locations;
+    private final SeasonRepository seasons;
 
-    public SkiDayService(SkiDayLogRepository logs, UserRepository users, LocationRepository locations) {
+    public SkiDayService(SkiDayLogRepository logs, UserRepository users, LocationRepository locations,
+                         SeasonRepository seasons) {
         this.logs = logs;
         this.users = users;
         this.locations = locations;
+        this.seasons = seasons;
     }
 
     @Transactional(readOnly = true)
     public DayList list(String username) {
         User user = user(username);
         LocalDate today = LocalDate.now();
-        int year = today.getMonthValue() >= 10 ? today.getYear() : today.getYear() - 1;
+        int year = Season.startYearOf(today);
         LocalDate start = LocalDate.of(year, 10, 1);
         List<DayEntry> entries = logs.findByUserOrderByDateDescIdDesc(user).stream().map(DayEntry::of).toList();
         return new DayList(year, logs.countDistinctDays(user.getId(), start, start.plusYears(1).minusDays(1)), entries);
@@ -50,6 +55,7 @@ public class SkiDayService {
             throw new AccountRequestException(HttpStatus.CONFLICT, "This day is already logged at that location.");
         }
         SkiDayLog saved = logs.save(new SkiDayLog(user, date, location));
+        ensureSeason(date);
         logger.info("create: User #{} logged ski day #{}", user.getId(), saved.getId());
         return DayEntry.of(saved);
     }
@@ -64,6 +70,7 @@ public class SkiDayService {
             throw new AccountRequestException(HttpStatus.CONFLICT, "This day is already logged at that location.");
         }
         log.change(date, location);
+        ensureSeason(date);
         logger.info("update: User #{} changed ski day #{}", log.getUser().getId(), id);
         return DayEntry.of(log);
     }
@@ -73,6 +80,12 @@ public class SkiDayService {
         SkiDayLog log = owned(username, id);
         logs.delete(log);
         logger.info("delete: User #{} deleted ski day #{}", log.getUser().getId(), id);
+    }
+
+    // A logged day starts its season the same way a posted trip does, so the season shows up in
+    // the Trips page filter before any trip report exists for it.
+    private void ensureSeason(LocalDate date) {
+        seasons.findOrCreate(Season.startYearOf(date));
     }
 
     private SkiDayLog owned(String username, Long id) {

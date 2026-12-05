@@ -20,6 +20,11 @@ import lombok.*;
 @Table(name = "season")
 public class Season {
 
+    /** Seasons run October 1 to September 30; this is the calendar year a date's season starts in. */
+    public static int startYearOf(LocalDate date) {
+        return date.getMonthValue() >= 10 ? date.getYear() : date.getYear() - 1;
+    }
+
     public Season(int year) {
         this.startDate = LocalDate.of(year, 10, 1);
         this.endDate = this.startDate.plusYears(1).minusDays(1);

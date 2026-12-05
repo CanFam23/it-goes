@@ -49,8 +49,7 @@ class TripCreateServiceTests {
         when(users.findByUsername("alice")).thenReturn(Optional.of(author));
         when(users.findAllById(List.of(2L))).thenReturn(List.of(companion));
         when(locations.findById(3L)).thenReturn(Optional.of(place));
-        when(seasons.findByStartYear(2024)).thenReturn(Optional.empty());
-        when(seasons.save(any(Season.class))).thenAnswer(call -> call.getArgument(0));
+        when(seasons.findOrCreate(2024)).thenReturn(new Season(2024));
         when(trips.saveAndFlush(any(Trip.class))).thenAnswer(call -> {
             Trip trip = call.getArgument(0);
             ReflectionTestUtils.setField(trip, "id", 7L);
@@ -89,7 +88,7 @@ class TripCreateServiceTests {
         when(users.findByUsername("alice")).thenReturn(Optional.of(author));
         when(locationService.create("Chamonix", Country.FR, null)).thenReturn(place);
         when(users.findAllById(List.of())).thenReturn(List.of());
-        when(seasons.findByStartYear(2024)).thenReturn(Optional.of(new Season(2024)));
+        when(seasons.findOrCreate(2024)).thenReturn(new Season(2024));
         when(trips.saveAndFlush(any(Trip.class))).thenAnswer(call -> {
             Trip trip = call.getArgument(0);
             ReflectionTestUtils.setField(trip, "id", 7L);
