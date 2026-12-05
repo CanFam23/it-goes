@@ -1,0 +1,12 @@
+# Installed by server-deploy.sh. The server clock is UTC: 08:00 UTC is early morning in US time zones.
+[Unit]
+Description=Nightly it_goes database backup
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+RandomizedDelaySec=15m
+# Run a missed backup at the next boot.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

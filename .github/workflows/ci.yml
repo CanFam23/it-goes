@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or PR cancels the older run.
+# A newer push to the same PR cancels the older run. Runs on main queue instead, so a deploy is
+# never cut off halfway.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -165,3 +166,85 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  deploy-production:
+    name: Deploy to production
+    # Pushes to main only, once every check has passed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, smoke, compose]
+    # Same architecture as the t4g server, so images build natively.
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC token for the AWS deploy role
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          NEXT_PUBLIC_MAPBOX_TOKEN: ${{ vars.NEXT_PUBLIC_MAPBOX_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="$REGISTRY/it-goes-api:$GITHUB_SHA"
+          ui="$REGISTRY/it-goes-ui:$GITHUB_SHA"
+          # The db image is tagged with the hash of deploy/db, so it only changes (and Postgres only
+          # restarts) when that folder does.
+          db="$REGISTRY/it-goes-db:db-$(git rev-parse HEAD:deploy/db)"
+
+          docker build -t "$api" ig_api
+          docker build -t "$ui" --build-arg NEXT_PUBLIC_MAPBOX_TOKEN="$NEXT_PUBLIC_MAPBOX_TOKEN" ig_ui
+          docker push "$api"
+          docker push "$ui"
+          if docker manifest inspect "$db" > /dev/null 2>&1; then
+            echo "$db already in ECR"
+          else
+            docker build -t "$db" deploy/db
+            docker push "$db"
+          fi
+          { echo "API_IMAGE=$api"; echo "UI_IMAGE=$ui"; echo "DB_IMAGE=$db"; } >> "$GITHUB_ENV"
+      - name: Deploy over SSM
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          DOMAIN: ${{ vars.DOMAIN }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+        run: |
+          set -euo pipefail
+          # The server needs only the deploy/ files. They travel inside the command, so it never
+          # clones the repo.
+          bundle=$(tar czf - -C deploy docker-compose.yml Caddyfile db server-deploy.sh backup | base64 -w0)
+          params=$(jq -nc \
+            --arg bundle "$bundle" \
+            --arg vars "DOMAIN='$DOMAIN' BACKUP_BUCKET='$BACKUP_BUCKET' AWS_REGION='$AWS_REGION' API_IMAGE='$API_IMAGE' UI_IMAGE='$UI_IMAGE' DB_IMAGE='$DB_IMAGE'" \
+            '{commands: [
+                "set -eu",
+                "mkdir -p /opt/it-goes && cd /opt/it-goes",
+                ("echo " + $bundle + " | base64 -d | tar xzf -"),
+                ("env " + $vars + " bash server-deploy.sh")
+              ], executionTimeout: ["1200"]}')
+          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --comment "deploy ${GITHUB_SHA::7}" --parameters "$params" --query Command.CommandId --output text)
+          echo "SSM command $id"
+
+          # Up to 20 minutes, matching executionTimeout.
+          for i in $(seq 1 240); do
+            sleep 5
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2> /dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) continue ;; esac
+            break
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          echo "Status: $status"
+          [ "$status" = Success ]
