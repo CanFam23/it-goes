@@ -73,7 +73,7 @@ class TripEditServiceTests {
         when(trips.findById(7L)).thenReturn(Optional.of(trip));
         when(locations.findById(4L)).thenReturn(Optional.of(place));
         when(users.findAllById(List.of(3L))).thenReturn(List.of(companion));
-        when(seasons.findByStartYear(2025)).thenReturn(Optional.of(new Season(2025)));
+        when(seasons.findOrCreate(2025)).thenReturn(new Season(2025));
         when(trips.getTripRoute(7L)).thenReturn(Optional.empty());
         var body = new ObjectMapper().readTree("""
                 {"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"New story","format":0}]}]}}

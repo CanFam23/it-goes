@@ -90,9 +90,7 @@ public class TripServiceImpl implements TripService{
         if (participants.size() != participantIds.size()) {
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "One or more participants were not found.");
         }
-        int seasonYear = request.dateOfTrip().getMonthValue() >= 10
-                ? request.dateOfTrip().getYear() : request.dateOfTrip().getYear() - 1;
-        Season season = seasonRepo.findByStartYear(seasonYear).orElseGet(() -> seasonRepo.save(new Season(seasonYear)));
+        Season season = seasonRepo.findOrCreate(Season.startYearOf(request.dateOfTrip()));
         Trip trip = new Trip(title, author, location, request.dateOfTrip());
         trip.setDescription(description);
         trip.setBodyJson(request.body());
@@ -141,9 +139,7 @@ public class TripServiceImpl implements TripService{
         if (participants.size() != participantIds.size()) {
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "One or more participants were not found.");
         }
-        int seasonYear = request.dateOfTrip().getMonthValue() >= 10
-                ? request.dateOfTrip().getYear() : request.dateOfTrip().getYear() - 1;
-        Season season = seasonRepo.findByStartYear(seasonYear).orElseGet(() -> seasonRepo.save(new Season(seasonYear)));
+        Season season = seasonRepo.findOrCreate(Season.startYearOf(request.dateOfTrip()));
         trip.setTitle(title);
         trip.setDescription(description);
         trip.setBodyJson(request.body());
