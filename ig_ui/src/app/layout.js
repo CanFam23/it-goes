@@ -54,9 +54,9 @@ export default async function RootLayout({ children }) {
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
-      <body className="font-inter antialiased bg-[url('/topography.svg')] bg-repeat">
+      <body className="font-inter antialiased bg-[url('/topography.svg')] bg-repeat flex min-h-dvh flex-col">
         <Navbar links={user ? loggedInLinks : links} />
-        <main className="flex my-10 mx-10 sm:mx-20 lg:mx-30">
+        <main className="flex grow my-10 mx-10 sm:mx-20 lg:mx-30">
           {/*<p className="h-lvh"></p>*/}
           {children}
         </main>
