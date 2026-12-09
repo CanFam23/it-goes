@@ -44,3 +44,14 @@ test("the detail map appears only for a usable route", () => {
   assert.equal(collection.features[0].properties.id, 7);
   assert.deepEqual(collection.features[0].geometry.coordinates[0], [-111.4, 45.3]);
 });
+
+test("the detail map accepts segmented routes with elevation and time", () => {
+  const trip = { id: 7, title: "A trip", dateOfTrip: "2025-01-01", locationName: "Big Sky" };
+  const route = { type: "MultiLineString", coordinates: [
+    [[-111.4, 45.3, 2400, 1700000000], [-111.41, 45.31, 2390, 1700000010]],
+    [[-111.5, 45.4, null, null], [-111.51, 45.41, null, null]],
+  ] };
+  assert.equal(tripRouteCollection({ ...trip, route }).features[0].geometry, route);
+  assert.equal(tripRouteCollection({ ...trip, route: { type: "MultiLineString", coordinates: [] } }), null);
+  assert.equal(tripRouteCollection({ ...trip, route: { type: "MultiLineString", coordinates: [[[-111.4, 45.3]]] } }), null);
+});

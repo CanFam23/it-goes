@@ -62,6 +62,19 @@ function colorRoutes(routeData, colorBy, seasons) {
 // the whole map on every hover.
 const NO_SEASONS = [];
 
+// Every [lon, lat] of a LineString or MultiLineString (one line per GPX segment), in order.
+function routePoints(geometry) {
+  const lines = geometry?.type === "MultiLineString" ? geometry.coordinates
+    : geometry?.type === "LineString" ? [geometry.coordinates] : [];
+  return lines.flatMap((line) => line ?? []).map((point) => point.slice(0, 2));
+}
+
+function boundsOf(points) {
+  return points.reduce((b, p) => b.extend(p), new mapboxgl.LngLatBounds(points[0], points[0]));
+}
+
+const formatFeet = (feet) => `${Math.round(feet).toLocaleString('en-US')} ft`;
+
 const idFilter = (id) => ['==', ['get', 'id'], id ?? -1];
 
 /**
@@ -104,13 +117,10 @@ export default function Map({routeData, fitRoute = false, colorBy, seasons = NO_
     setListVisible(false);
     setTimeout(() => {
       const map = mapRef.current;
-      if (!map || feature.geometry.coordinates.length === 0) return;
+      const points = routePoints(feature.geometry);
+      if (!map || points.length === 0) return;
       map.resize();
-      const coords = feature.geometry.coordinates.map(c => c.slice(0, 2));
-      const bounds = coords.reduce(
-        (b, c) => b.extend(c),
-        new mapboxgl.LngLatBounds(coords[0], coords[0])
-      );
+      const bounds = boundsOf(points);
       const { width, height } = map.getContainer().getBoundingClientRect();
       const padding = Math.min(60, Math.floor(Math.min(width, height) / 6));
       map.fitBounds(bounds, { padding, maxZoom: 14 });
@@ -128,14 +138,11 @@ export default function Map({routeData, fitRoute = false, colorBy, seasons = NO_
 
     // Open already framed on the route, rather than starting at the default view and panning over.
     const routeCoords = fitRoute
-      ? data.features.flatMap((feature) => feature.geometry?.coordinates ?? [])
+      ? data.features.flatMap((feature) => routePoints(feature.geometry))
       : [];
     const initialView = routeCoords.length > 0
       ? {
-          bounds: routeCoords.reduce(
-            (b, c) => b.extend(c.slice(0, 2)),
-            new mapboxgl.LngLatBounds(routeCoords[0].slice(0, 2), routeCoords[0].slice(0, 2))
-          ),
+          bounds: boundsOf(routeCoords),
           fitBoundsOptions: { padding: 40, maxZoom: 12 },
         }
       : { center: [-111.395, 45.35], zoom: 11.12 };
@@ -313,17 +320,18 @@ export default function Map({routeData, fitRoute = false, colorBy, seasons = NO_
       });
 
       data.features.forEach(feature => {
-        if (!feature.geometry.coordinates || feature.geometry.coordinates.length === 0) {
+        const start = routePoints(feature.geometry)[0];
+        if (!start) {
           return;
         }
 
         const marker = new mapboxgl.Marker({ color: feature.properties.color })
-          .setLngLat(feature.geometry.coordinates[0].slice(0,2))
+          .setLngLat(start)
           .addTo(mapRef.current);
 
         marker.getElement().addEventListener('click', () => {
           mapRef.current.flyTo({
-            center: feature.geometry.coordinates[0].slice(0,2),
+            center: start,
             zoom: 12,
             essential: true
           });
@@ -344,8 +352,8 @@ export default function Map({routeData, fitRoute = false, colorBy, seasons = NO_
           <p class="pr-2">${e.feature.properties.locationName}</p>
           <p class="pl-2 bg-background">${e.feature.properties.date}</p>
         </div>
-        ${Number.isFinite(e.feature.properties.distance) ? `<p>${e.feature.properties.distance.toFixed(2)} miles</p>` : ""}
-        ${Number.isFinite(e.feature.properties.elevation) ? `<p>${e.feature.properties.elevation.toFixed(2)} ft elevation gain</p>` : ""}
+        ${Number.isFinite(e.feature.properties.distance) ? `<p>${e.feature.properties.distance.toFixed(1)} miles</p>` : ""}
+        ${Number.isFinite(e.feature.properties.descent) ? `<p>↑ ${formatFeet(e.feature.properties.climb)} climb · ↓ ${formatFeet(e.feature.properties.descent)} descent</p>` : ""}
         <a href="/trips/${Number(e.feature.properties.id)}" class="hover:underline"><strong>View Post</strong></a>
         </div>
         `;
