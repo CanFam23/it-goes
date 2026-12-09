@@ -28,7 +28,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import org.locationtech.jts.geom.LineString;
+import com.it_goes.api.util.RouteGeometry;
+import org.locationtech.jts.geom.MultiLineString;
 
 @Getter
 @EqualsAndHashCode
@@ -76,9 +77,35 @@ public class Trip {
     @UpdateTimestamp
     private LocalDate dateUpdated;
 
-    @Setter
+    /** Full recorded route, one line per GPX segment, with elevation and time when the file had them. */
     @Column(nullable = true)
-    private LineString route;
+    private MultiLineString route;
+
+    // Derived from route in setRoute, so the all-trips map never has to load or measure full routes.
+
+    /** 2D, simplified copy for the all-trips map. */
+    @Column(name = "route_overview")
+    private MultiLineString routeOverview;
+
+    @Column(name = "route_distance_m")
+    private Double routeDistanceM;
+
+    /** Null when the route has no elevation. */
+    @Column(name = "route_climb_m")
+    private Double routeClimbM;
+
+    /** Null when the route has no elevation. */
+    @Column(name = "route_descent_m")
+    private Double routeDescentM;
+
+    public void setRoute(MultiLineString route) {
+        this.route = route;
+        final RouteGeometry.Vertical vertical = route == null ? null : RouteGeometry.vertical(route);
+        this.routeOverview = route == null ? null : RouteGeometry.overview(route);
+        this.routeDistanceM = route == null ? null : RouteGeometry.distanceMeters(route);
+        this.routeClimbM = vertical == null ? null : vertical.climbM();
+        this.routeDescentM = vertical == null ? null : vertical.descentM();
+    }
 
     // Bidirectional
     @Setter

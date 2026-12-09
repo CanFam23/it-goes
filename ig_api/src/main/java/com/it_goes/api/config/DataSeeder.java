@@ -6,6 +6,7 @@ import com.it_goes.api.service.TripService;
 import com.it_goes.api.util.enums.Country;
 import com.it_goes.api.util.enums.Social;
 import com.it_goes.api.util.enums.State;
+import com.it_goes.api.util.RouteGeometry;
 import org.locationtech.jts.geom.LineString;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -100,7 +101,7 @@ public class DataSeeder {
         for(int i = 0; i < 8; i++){
             Trip t = new Trip("4th of July Couloir " + i, newUser, i % 2 == 0 ? location : location2, LocalDate.of(2025,6,i + 1));
             t.setDescription("Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.");
-            t.setRoute(routeData);
+            t.setRoute(RouteGeometry.fromLineString(routeData));
             season.addTrip(t);
             t.setSeason(season);
             t.setCoverImageKey("images/DSC02993.jpg");
@@ -113,7 +114,7 @@ public class DataSeeder {
 
             t = new Trip("4th of July Couloir " + i, newUser, i % 2 == 0 ? location : location2, LocalDate.of(2024,6,i + 1));
             t.setDescription("Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.");
-            t.setRoute(routeData);
+            t.setRoute(RouteGeometry.fromLineString(routeData));
             season2.addTrip(t);
             t.setSeason(season2);
             t.setCoverImageKey("images/DSC02993.jpg");

@@ -67,7 +67,8 @@ class TripEditServiceTests {
         ReflectionTestUtils.setField(place, "id", 4L);
         Trip trip = new Trip("Original", author, place, LocalDate.of(2025, 9, 30));
         trip.setDescription("Old story");
-        var oldRoute = TripService.gf.createLineString(new Coordinate[]{new Coordinate(1, 1), new Coordinate(2, 2)});
+        var oldRoute = com.it_goes.api.util.RouteGeometry.fromLineString(
+                TripService.gf.createLineString(new Coordinate[]{new Coordinate(1, 1), new Coordinate(2, 2)}));
         trip.setRoute(oldRoute);
         trip.addUser(former);
         when(trips.findById(7L)).thenReturn(Optional.of(trip));

@@ -23,75 +23,48 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     List<Trip> findAllBySeasonId(@Param("seasonId") Long seasonId);
 
     /**
-     * Given a trip id, builds a json object with the route data for the given trip. If we were to use the data from
-     * {@link Trip#route}, it would only contain the {@code x} and {@code y} coordinates. This method gets the {@code x},
-     * {@code y}, {@code z} and {@code m} (Which is time} coordinates / measurements and puts them into an array. The JSON is returned
-     * as a string with 3 keys:
-     * <ul>
-     *     <li>id: id of trip</li>
-     *     <li>type: type of geometry (Will always be LineString in this case)</li>
-     *     <li>coordinates: The coordinates of the linestring, in order of point ascending</li>
-     * </ul>
-     * Example of what the coordinates would look like:
+     * The full route of one trip as a GeoJSON MultiLineString, one line per GPX segment. Mapping
+     * {@link Trip#getRoute()} to JSON would lose time, since GeoJSON has no measure, so this lists
+     * every point as {@code [x, y, z, m]}: longitude, latitude, elevation in metres and time in epoch
+     * seconds, with z and m null when the route has none.
      * <pre>
      *     {@code
-     *     [[-111.385719,45.309258,2448.25,1748713265], // x, y, z, m
-     *  [-111.385712,45.309067,2448.644043,1748713296],...]
+     *     {"type":"MultiLineString","coordinates":[[[-111.385719,45.309258,2448.25,1748713265],...],...]}
      *     }
      * </pre>
      * @param tripId ID of trip to search for
-     * @return A string of json data with the keys and values mentioned above.
+     * @return The route JSON, or empty when the trip has no route.
      */
     @Query(value = """
             SELECT json_build_object(
-                'id', trip.id,
-                'type', 'LineString',
-                'coordinates', json_agg(
-                    ARRAY[
-                        ST_X(pt.geom),       -- X
-                        ST_Y(pt.geom),       -- Y
-                        ST_Z(pt.geom),       -- Z (elevation), NULL if absent
-                        ST_M(pt.geom)        -- M (measure), NULL if absent
-                    ]
-                    ORDER BY pt.path
-                )
-            ) AS geojson
-            FROM trip
-            CROSS JOIN LATERAL ST_DumpPoints(route) AS pt
-            WHERE id = :tripId
-            GROUP BY trip.id;
+                'type', 'MultiLineString',
+                'coordinates', json_agg(segment.points ORDER BY segment.n)
+            )
+            FROM (
+                SELECT pt.path[1] AS n,
+                       json_agg(json_build_array(ST_X(pt.geom), ST_Y(pt.geom), ST_Z(pt.geom), ST_M(pt.geom))
+                                ORDER BY pt.path[2]) AS points
+                FROM trip
+                CROSS JOIN LATERAL ST_DumpPoints(ST_Multi(trip.route)) AS pt
+                WHERE trip.id = :tripId
+                GROUP BY pt.path[1]
+            ) AS segment
+            HAVING count(*) > 0
             """, nativeQuery = true)
     Optional<String> getTripRoute(@Param("tripId") long tripId);
 
     /**
-     * Gets the route data for all trips in the database, and returns a set of strings of geojson data where each string
-     * is the data for one trip.
-     * <ul>
-     *     <li>id: id of trip</li>
-     *     <li>type: type of geometry (Will always be LineString in this case)</li>
-     *     <li>coordinates: The coordinates of the linestring, in order of point ascending</li>
-     * </ul>
-     * @return A set of strings of json data with the keys and values mentioned above.
+     * The simplified overview line (GeoJSON, coordinates rounded to 5 decimals, about 1 m) and the
+     * precomputed numbers of every trip that has a route, for the all-trips map.
      */
     @Query(value = """
-            SELECT json_build_object(
-                'id', trip.id,
-                'type', 'LineString',
-                'coordinates', json_agg(
-                    ARRAY[
-                        ST_X(pt.geom),       -- X
-                        ST_Y(pt.geom),       -- Y
-                        ST_Z(pt.geom),       -- Z (elevation), NULL if absent
-                        ST_M(pt.geom)        -- M (measure), NULL if absent
-                    ]
-                    ORDER BY pt.path
-                )
-            ) AS geojson,
-            COALESCE((ST_ZMax(trip.route)-ST_ZMin(trip.route)) * 3.280839895, 0) AS elevation_ft,
-            ST_Length(trip.route::geography) * 0.0006213712 AS length_mi
+            SELECT trip.id AS trip_id,
+                   ST_AsGeoJSON(trip.route_overview, 5) AS geojson,
+                   trip.route_distance_m AS distance_m,
+                   trip.route_climb_m AS climb_m,
+                   trip.route_descent_m AS descent_m
             FROM trip
-            CROSS JOIN LATERAL ST_DumpPoints(route) AS pt
-            GROUP BY trip.id;
+            WHERE trip.route_overview IS NOT NULL
             """, nativeQuery = true)
-    Set<GeoJsonDistanceElevation> getAllTripRoutes();
+    List<GeoJsonDistanceElevation> getAllTripRoutes();
 }

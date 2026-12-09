@@ -124,7 +124,7 @@ paths:
                 route:
                   type: object
                   nullable: true
-                  description: Optional GeoJSON LineString with longitude, latitude pairs
+                  description: Optional GeoJSON MultiLineString (one line per GPX segment, each with at least 2 points; a LineString is read as one segment), at most 50,000 points in all. Each point is [longitude, latitude, elevation in metres or null, time in epoch seconds or null]; elevation and time are kept only when every point has them.
                 coverImageId:
                   type: integer
                   format: int64
@@ -278,7 +278,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      description: GeoJSON Feature with trip properties and LineString geometry
+                      description: GeoJSON Feature. Geometry is a simplified 2D MultiLineString (within about 5 m of the recorded track, coordinates rounded to 5 decimals). Properties are id, title, date, locationName, distance (miles), and, when the route has elevation, climb and descent (feet).
   /stats/days-skied:
     get:
       summary: Days skied per person
@@ -565,7 +565,15 @@ components:
             route:
               type: object
               nullable: true
-              description: GeoJSON LineString, or null when the trip has no route
+              description: Full GeoJSON MultiLineString, one line per GPX segment, each point [longitude, latitude, elevation in metres or null, time in epoch seconds or null]; null when the trip has no route
+            routeStats:
+              type: object
+              nullable: true
+              description: Route totals; null when the trip has no route
+              properties:
+                distance: { type: number, format: double, description: Miles }
+                climb: { type: number, format: double, nullable: true, description: Feet; null when the route has no elevation }
+                descent: { type: number, format: double, nullable: true, description: Feet; null when the route has no elevation }
             body:
               type: object
               nullable: true
