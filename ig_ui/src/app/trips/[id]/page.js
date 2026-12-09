@@ -101,12 +101,10 @@ export default async function TripDetail({ params }) {
               <p className="text-sm text-gray-600">Written by</p>
               <p className="mt-1 text-lg font-bold">{trip.authorName}</p>
             </div>
-            <div>
+            {companions.length > 0 && <div>
               <p className="text-sm text-gray-600">With</p>
-              <p className="mt-1 text-lg font-bold">
-                {companions.length > 0 ? companions.join(", ") : "Solo trip"}
-              </p>
-            </div>
+              <p className="mt-1 text-lg font-bold">{companions.join(", ")}</p>
+            </div>}
           </div>
         </div>
       </header>
@@ -118,7 +116,6 @@ export default async function TripDetail({ params }) {
           width={1200} height={600} className="w-full h-auto rounded-lg hover:outline-4 hover:outline-border-btn" />
         {cover?.caption && <figcaption className="mt-2 text-center text-sm text-gray-600">{cover.caption}</figcaption>}
       </figure>}
-      {!trip.imageURL && <div className="my-7 flex h-48 items-center justify-center rounded-lg bg-amber-100 text-center font-bold text-amber-900">Trip photos coming later</div>}
 
       {route ? (
         <section aria-label="Trip route" className="my-7">
