@@ -4,15 +4,16 @@ export function getTrip(id, fetcher = fetch) {
   return getPublicJson(`trips/${encodeURIComponent(id)}`, fetcher);
 }
 
+const validPoint = (point) => Array.isArray(point) && point.length >= 2
+  && point.slice(0, 2).every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90;
+const validLine = (line) => Array.isArray(line) && line.length >= 2 && line.every(validPoint);
+
 export function tripRouteCollection(trip) {
   const route = trip.route;
-  if (route?.type !== "LineString" || !Array.isArray(route.coordinates)
-      || route.coordinates.length < 2
-      || route.coordinates.some((point) => !Array.isArray(point)
-        || point.length < 2 || !point.slice(0, 2).every(Number.isFinite)
-        || Math.abs(point[0]) > 180 || Math.abs(point[1]) > 90)) {
-    return null;
-  }
+  const usable = route?.type === "MultiLineString"
+    ? Array.isArray(route.coordinates) && route.coordinates.length > 0 && route.coordinates.every(validLine)
+    : route?.type === "LineString" && validLine(route.coordinates);
+  if (!usable) return null;
   return {
     type: "FeatureCollection",
     features: [{

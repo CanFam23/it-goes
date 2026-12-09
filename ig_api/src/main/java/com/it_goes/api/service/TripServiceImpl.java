@@ -23,8 +23,8 @@ import com.it_goes.api.jpa.repo.SeasonRepository;
 import com.it_goes.api.util.exception.AccountRequestException;
 import com.it_goes.api.util.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
-import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.LineString;
+import com.it_goes.api.util.RouteGeometry;
+import org.locationtech.jts.geom.MultiLineString;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -96,7 +96,7 @@ public class TripServiceImpl implements TripService{
         trip.setBodyJson(request.body());
         trip.setSeason(season);
         participants.forEach(trip::addUser);
-        LineString route = parseRoute(request.route());
+        MultiLineString route = parseRoute(request.route());
         if (route != null) trip.setRoute(route);
         if (request.images() == null && (request.coverImageId() != null
                 || !TripBody.referencedImages(request.body()).isEmpty())) {
@@ -181,23 +181,14 @@ public class TripServiceImpl implements TripService{
         return trip;
     }
 
-    private LineString parseRoute(JsonNode route) {
+    private MultiLineString parseRoute(JsonNode route) {
         if (route == null || route.isNull()) return null;
-        if (!"LineString".equals(route.path("type").asText()) || !route.path("coordinates").isArray()
-                || route.path("coordinates").size() < 2 || route.path("coordinates").size() > 5000) {
+        try {
+            return RouteGeometry.fromGeoJson(route);
+        } catch (IllegalArgumentException e) {
+            logger.debug("parseRoute: Rejected route: {}", e.getMessage());
             throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose a valid GPX route.");
         }
-        List<Coordinate> points = new ArrayList<>();
-        for (JsonNode point : route.path("coordinates")) {
-            if (!point.isArray() || point.size() != 2 || !point.get(0).isNumber() || !point.get(1).isNumber()
-                    || Math.abs(point.get(0).asDouble()) > 180 || Math.abs(point.get(1).asDouble()) > 90) {
-                throw new AccountRequestException(HttpStatus.BAD_REQUEST, "Choose a valid GPX route.");
-            }
-            points.add(new Coordinate(point.get(0).asDouble(), point.get(1).asDouble()));
-        }
-        LineString line = TripService.gf.createLineString(points.toArray(Coordinate[]::new));
-        line.setSRID(4326);
-        return line;
     }
 
     /**{@inheritDoc}*/
@@ -271,91 +262,64 @@ public class TripServiceImpl implements TripService{
      * {@inheritDoc}
      */
     @Override
+    // Loading a Trip reads its body, a Postgres large object, which only works inside a transaction.
+    // findAll() runs in one on its own; the custom findAllBySeasonId query doesn't.
+    @Transactional(readOnly = true)
     public JsonNode getAllTripFeatureRoutes(Long seasonId) {
         final List<Trip> trips = seasonId != null
                 ? tripRepo.findAllBySeasonId(seasonId)
                 : tripRepo.findAll();
 
-        // Get route data for each trip
-        final Set<GeoJsonDistanceElevation> routeStrings = tripRepo.getAllTripRoutes();
+        // Overview line and precomputed numbers for every trip with a route, by trip ID
+        final Map<Long, GeoJsonDistanceElevation> routes = tripRepo.getAllTripRoutes().stream()
+                .collect(Collectors.toMap(GeoJsonDistanceElevation::getTripId, r -> r));
 
         final JsonMapper mapper = new JsonMapper();
 
-        logger.debug("getAllTripFeatureRoutes: Found {} routes for {} trips", routeStrings.size(), trips.size());
+        logger.debug("getAllTripFeatureRoutes: Found {} routes for {} trips", routes.size(), trips.size());
 
-        // Convert the geojson data found into JSON from string, create a new RouteData helper class instance with found data
-        // Then add the obj to a hashmap with trip id -> obj for fast access to it
-        final Map<Long,RouteData> routeNodes = routeStrings.stream()
-                    .map(s -> {
-                        try {
-                            return new RouteData(mapper.readTree(s.getGeojson()), s.getLengthMi(), s.getElevationFt());
-                        } catch (IOException e) {
-                            throw new IllegalStateException("Invalid stored trip route", e);
-                        }
-                    })
-                    .collect(Collectors.toMap(rd-> rd.route.get("id").asLong(),
-                            rd -> rd));
-
-        // Root node, which is the json node that will be returned
         final ObjectNode rootNode = mapper.createObjectNode();
-
-        // Specify type of data it holds
         rootNode.put("type","FeatureCollection");
-
-        // Array to hold features
         final ArrayNode an = rootNode.putArray("features");
 
-        // Make a new node for each trip found and add it to the array node above
         for (Trip t: trips) {
             final Long tripId = t.getId();
-            final RouteData routeData = routeNodes.get(tripId);
+            final GeoJsonDistanceElevation route = routes.get(tripId);
 
-            if (routeData == null){
+            if (route == null){
                 logger.debug("getAllTripFeatureRoutes: No route data found for trip #{}", tripId);
                 continue; // Can't be displayed on a map if there is no route data...
             }
 
-            final ObjectNode propertiesNode = mapper.createObjectNode();
+            final JsonNode geometry;
+            try {
+                geometry = mapper.readTree(route.getGeojson());
+            } catch (IOException e) {
+                throw new IllegalStateException("Invalid stored trip route", e);
+            }
 
+            // Per-trip values go here; per-point data would go in the geometry, which is 2D for now.
+            final ObjectNode propertiesNode = mapper.createObjectNode();
             propertiesNode.put("id",tripId);
             propertiesNode.put("title", t.getTitle());
             propertiesNode.put("date", t.getDateOfTrip().toString());
             propertiesNode.put("locationName", t.getLocation().toString());
-
-            propertiesNode.put("distance",routeData.distance);
-            propertiesNode.put("elevation",routeData.elevation);
+            putIfPresent(propertiesNode, "distance", route.getDistanceM(), RouteGeometry.MILES_PER_METER);  // miles
+            putIfPresent(propertiesNode, "climb", route.getClimbM(), RouteGeometry.FEET_PER_METER);         // feet
+            putIfPresent(propertiesNode, "descent", route.getDescentM(), RouteGeometry.FEET_PER_METER);     // feet
 
             final ObjectNode tripNode = mapper.createObjectNode();
-
             tripNode.put("type", "Feature");
             tripNode.set("properties", propertiesNode);
-            tripNode.set("geometry", routeData.route);
-
+            tripNode.set("geometry", geometry);
             an.add(tripNode);
-
         }
 
         return rootNode;
     }
 
-    /**
-     * Helper class for holding data for a route
-     */
-    private static class RouteData {
-        /** JsonNode containing geojson data of route */
-        public JsonNode route;
-
-        /** Distance of route */
-        public double distance;
-
-        /** Elevation gained in route */
-        public double elevation;
-
-        public RouteData(JsonNode route, double distance, double elevation){
-            this.route = route;
-            this.distance = distance;
-            this.elevation = elevation;
-        }
+    private static void putIfPresent(ObjectNode node, String field, Double meters, double factor) {
+        if (meters != null) node.put(field, meters * factor);
     }
 
 }

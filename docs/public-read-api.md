@@ -12,7 +12,7 @@ The canonical trip reads are:
 
 Trips are ordered by trip date descending, then ID descending, so pagination is stable when dates match. Invalid parameters return `400`, missing trips return `404`, and errors use `{"message":"..."}`. For no trips, `/trips` returns `200` with `{"trips":[],"numPages":0}`; for no routes, `/trips/routes` returns an empty `features` array. See [OpenAPI](openapi.yaml) for schemas and examples.
 
-Trip detail (`GET /api/trips/1`) example: `{"id":1,"title":"...","desc":"...","locationName":"...","stateCountry":"...","dateOfTrip":"2025-01-01","datePosted":"2025-01-02","dateUpdated":"2025-01-02","authorUsername":"nick","peopleInvolved":["nick","friend"],"route":null,"location":[-111.4,45.3],"imageURL":"...","authorName":"Nick Clouse","companionNames":["Friend Name"]}`. `route` is a GeoJSON LineString when present. The name list excludes the author.
+Trip detail (`GET /api/trips/1`) example: `{"id":1,"title":"...","desc":"...","locationName":"...","stateCountry":"...","dateOfTrip":"2025-01-01","datePosted":"2025-01-02","dateUpdated":"2025-01-02","authorUsername":"nick","peopleInvolved":["nick","friend"],"route":null,"location":[-111.4,45.3],"imageURL":"...","authorName":"Nick Clouse","companionNames":["Friend Name"]}`. `route` is a GeoJSON MultiLineString when present, one line per GPX segment, with elevation and time per point. The name list excludes the author.
 
 The stats reads are:
 

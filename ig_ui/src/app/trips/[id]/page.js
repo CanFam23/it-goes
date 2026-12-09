@@ -70,6 +70,13 @@ export default async function TripDetail({ params }) {
   const user = await getCurrentUser();
   const cover = images.find((image) => image.url === trip.imageURL);
   const inlineIds = inlinePhotoIds(trip.body?.root);
+  // Climb and descent are missing when the GPX had no elevation.
+  const stats = trip.routeStats ?? {};
+  const routeStats = [
+    Number.isFinite(stats.distance) && { label: "Distance", value: `${stats.distance.toFixed(1)} mi` },
+    Number.isFinite(stats.climb) && { label: "Climb", value: `${Math.round(stats.climb).toLocaleString("en-US")} ft` },
+    Number.isFinite(stats.descent) && { label: "Descent", value: `${Math.round(stats.descent).toLocaleString("en-US")} ft` },
+  ].filter(Boolean);
   const extraPhotos = images.filter((image) => image.id !== cover?.id && !inlineIds.has(image.id));
 
   return (
@@ -101,13 +108,17 @@ export default async function TripDetail({ params }) {
               <p className="text-sm text-gray-600">Written by</p>
               <p className="mt-1 text-lg font-bold">{trip.authorName}</p>
             </div>
-            <div>
+            {companions.length > 0 && <div>
               <p className="text-sm text-gray-600">With</p>
-              <p className="mt-1 text-lg font-bold">
-                {companions.length > 0 ? companions.join(", ") : "Solo trip"}
-              </p>
-            </div>
+              <p className="mt-1 text-lg font-bold">{companions.join(", ")}</p>
+            </div>}
           </div>
+          {routeStats.length > 0 && <div className="mt-5 flex flex-wrap gap-x-10 gap-y-5 border-t border-black/10 pt-5">
+            {routeStats.map(({ label, value }) => <div key={label}>
+              <p className="text-sm text-gray-600">{label}</p>
+              <p className="mt-1 text-lg font-bold">{value}</p>
+            </div>)}
+          </div>}
         </div>
       </header>
 
@@ -118,7 +129,6 @@ export default async function TripDetail({ params }) {
           width={1200} height={600} className="w-full h-auto rounded-lg hover:outline-4 hover:outline-border-btn" />
         {cover?.caption && <figcaption className="mt-2 text-center text-sm text-gray-600">{cover.caption}</figcaption>}
       </figure>}
-      {!trip.imageURL && <div className="my-7 flex h-48 items-center justify-center rounded-lg bg-amber-100 text-center font-bold text-amber-900">Trip photos coming later</div>}
 
       {route ? (
         <section aria-label="Trip route" className="my-7">

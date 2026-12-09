@@ -7,6 +7,7 @@ import com.it_goes.api.dto.UpdateTripRequest;
 import com.it_goes.api.dto.TripSummaryDto;
 import com.it_goes.api.jpa.model.Trip;
 import com.it_goes.api.jpa.model.User;
+import com.it_goes.api.util.RouteGeometry;
 import com.it_goes.api.util.exception.NotFoundException;
 import io.jenetics.jpx.GPX;
 import io.jenetics.jpx.Length;
@@ -62,7 +63,16 @@ public interface TripService {
                         .map(user -> user.getFirstName() + " " + user.getLastName())
                         .sorted()
                         .toArray(String[]::new), trip.getBodyJson(), trip.getLocation().getId(),
-                trip.getUsers().stream().map(User::getId).sorted().toArray(Long[]::new));
+                trip.getUsers().stream().map(User::getId).sorted().toArray(Long[]::new),
+                routeStats(trip));
+    }
+
+    private static TripDto.RouteStats routeStats(Trip trip) {
+        if (trip.getRouteDistanceM() == null) return null;
+        return new TripDto.RouteStats(
+                trip.getRouteDistanceM() * RouteGeometry.MILES_PER_METER,
+                trip.getRouteClimbM() == null ? null : trip.getRouteClimbM() * RouteGeometry.FEET_PER_METER,
+                trip.getRouteDescentM() == null ? null : trip.getRouteDescentM() * RouteGeometry.FEET_PER_METER);
     }
 
     /**

@@ -32,6 +32,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -296,6 +297,22 @@ public class TripServiceTests {
         final TripDto dto = TripService.toTripDto(trip, null);
 
         assertThat(dto.route()).isNull();
+        assertThat(dto.routeStats()).isNull();
+    }
+
+    @Test
+    void toTripDto_routeStatsInMilesAndFeet() throws Exception {
+        final Trip trip = new Trip("T", user, location, LocalDate.of(2025, 1, 1));
+        // Due north 0.01 degrees (about 1.1 km), down 100 m, then up 50 m.
+        trip.setRoute(com.it_goes.api.util.RouteGeometry.fromGeoJson(new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                {"type":"LineString","coordinates":[[0,0,2000],[0,0.005,1900],[0,0.01,1950]]}
+                """)));
+
+        final TripDto.RouteStats stats = TripService.toTripDto(trip, null).routeStats();
+
+        assertThat(stats.distance()).isCloseTo(0.691, within(0.001));
+        assertThat(stats.descent()).isCloseTo(328.08, within(0.01));
+        assertThat(stats.climb()).isCloseTo(164.04, within(0.01));
     }
 
     @Test
@@ -316,13 +333,20 @@ public class TripServiceTests {
         return ids;
     }
 
-    private static GeoJsonDistanceElevation route(long tripId, double miles, double feet) {
+    private static GeoJsonDistanceElevation route(long tripId, Double meters, Double climbM, Double descentM) {
         final GeoJsonDistanceElevation route = mock(GeoJsonDistanceElevation.class);
-        when(route.getGeojson()).thenReturn(
-                "{\"id\":" + tripId + ",\"type\":\"LineString\",\"coordinates\":[[1,2,3,4],[5,6,7,8]]}");
-        when(route.getLengthMi()).thenReturn(miles);
-        when(route.getElevationFt()).thenReturn(feet);
+        lenient().when(route.getTripId()).thenReturn(tripId);
+        // Lenient: a test only reads the values of routes that become features.
+        lenient().when(route.getGeojson()).thenReturn(
+                "{\"type\":\"MultiLineString\",\"coordinates\":[[[1,2],[3,4]],[[5,6],[7,8]]]}");
+        lenient().when(route.getDistanceM()).thenReturn(meters);
+        lenient().when(route.getClimbM()).thenReturn(climbM);
+        lenient().when(route.getDescentM()).thenReturn(descentM);
         return route;
+    }
+
+    private static GeoJsonDistanceElevation route(long tripId) {
+        return route(tripId, 1000.0, null, null);
     }
 
     @Test
@@ -330,7 +354,7 @@ public class TripServiceTests {
         final Trip trip = new Trip("Powder Day", user, location, LocalDate.of(2025, 2, 3));
         ReflectionTestUtils.setField(trip, "id", 7L);
         when(tripRepo.findAll()).thenReturn(List.of(trip));
-        final Set<GeoJsonDistanceElevation> routes = Set.of(route(7, 4.5, 1200));
+        final List<GeoJsonDistanceElevation> routes = List.of(route(7, 1609.344, 100.0, 1000.0));
         when(tripRepo.getAllTripRoutes()).thenReturn(routes);
 
         final JsonNode feature = tripService.getAllTripFeatureRoutes(null).get("features").get(0);
@@ -341,11 +365,28 @@ public class TripServiceTests {
         assertThat(properties.get("title").asText()).isEqualTo("Powder Day");
         assertThat(properties.get("date").asText()).isEqualTo("2025-02-03");
         assertThat(properties.get("locationName").asText()).isEqualTo(location.toString());
-        assertThat(properties.get("distance").asDouble()).isEqualTo(4.5);
-        assertThat(properties.get("elevation").asDouble()).isEqualTo(1200);
-        // The stored route is passed through as the geometry, including elevation and time.
-        assertThat(feature.get("geometry").get("type").asText()).isEqualTo("LineString");
-        assertThat(feature.get("geometry").get("coordinates").get(1).get(3).asInt()).isEqualTo(8);
+        // Stored in metres, sent in miles and feet.
+        assertThat(properties.get("distance").asDouble()).isCloseTo(1.0, within(1e-6));
+        assertThat(properties.get("climb").asDouble()).isCloseTo(328.08, within(0.01));
+        assertThat(properties.get("descent").asDouble()).isCloseTo(3280.84, within(0.01));
+        // The stored overview line is passed through as the geometry, segments intact.
+        assertThat(feature.get("geometry").get("type").asText()).isEqualTo("MultiLineString");
+        assertThat(feature.get("geometry").get("coordinates").get(1).get(0).get(0).asInt()).isEqualTo(5);
+    }
+
+    @Test
+    void getAllTripFeatureRoutes_leavesOutClimbAndDescentWithoutElevation() {
+        final Trip trip = new Trip("Flat", user, location, LocalDate.of(2025, 2, 3));
+        ReflectionTestUtils.setField(trip, "id", 7L);
+        when(tripRepo.findAll()).thenReturn(List.of(trip));
+        final List<GeoJsonDistanceElevation> routes = List.of(route(7));
+        when(tripRepo.getAllTripRoutes()).thenReturn(routes);
+
+        final JsonNode properties = tripService.getAllTripFeatureRoutes(null).get("features").get(0).get("properties");
+
+        assertThat(properties.has("distance")).isTrue();
+        assertThat(properties.has("climb")).isFalse();
+        assertThat(properties.has("descent")).isFalse();
     }
 
     @Test
@@ -357,7 +398,7 @@ public class TripServiceTests {
         ReflectionTestUtils.setField(later, "id", 2L);
         ReflectionTestUtils.setField(earlier, "id", 1L);
         when(tripRepo.findAll()).thenReturn(List.of(noRoute, later, earlier));
-        final Set<GeoJsonDistanceElevation> routes = Set.of(route(1, 1, 1), route(2, 2, 2));
+        final List<GeoJsonDistanceElevation> routes = List.of(route(1), route(2));
         when(tripRepo.getAllTripRoutes()).thenReturn(routes);
 
         final JsonNode features = tripService.getAllTripFeatureRoutes(null).get("features");
@@ -371,7 +412,7 @@ public class TripServiceTests {
         ReflectionTestUtils.setField(inSeason, "id", 1L);
         when(tripRepo.findAllBySeasonId(5L)).thenReturn(List.of(inSeason));
         // Routes are loaded for every trip; only the season's trips become features.
-        final Set<GeoJsonDistanceElevation> routes = Set.of(route(1, 1, 1), route(2, 2, 2));
+        final List<GeoJsonDistanceElevation> routes = List.of(route(1), route(2));
         when(tripRepo.getAllTripRoutes()).thenReturn(routes);
 
         final JsonNode features = tripService.getAllTripFeatureRoutes(5L).get("features");
@@ -387,11 +428,8 @@ public class TripServiceTests {
         ReflectionTestUtils.setField(first, "id", 1L);
         ReflectionTestUtils.setField(second, "id", 2L);
         when(tripRepo.findAll()).thenReturn(List.of(first, second));
-        final GeoJsonDistanceElevation firstRoute = mock(GeoJsonDistanceElevation.class);
-        final GeoJsonDistanceElevation secondRoute = mock(GeoJsonDistanceElevation.class);
-        when(firstRoute.getGeojson()).thenReturn("{\"id\":1,\"type\":\"LineString\",\"coordinates\":[[1,2],[3,4]]}");
-        when(secondRoute.getGeojson()).thenReturn("{\"id\":2,\"type\":\"LineString\",\"coordinates\":[[5,6],[7,8]]}");
-        when(tripRepo.getAllTripRoutes()).thenReturn(Set.of(firstRoute, secondRoute));
+        final List<GeoJsonDistanceElevation> routes = List.of(route(1), route(2));
+        when(tripRepo.getAllTripRoutes()).thenReturn(routes);
 
         final JsonNode features = tripService.getAllTripFeatureRoutes(null).get("features");
 
@@ -401,7 +439,7 @@ public class TripServiceTests {
     @Test
     void getAllTripFeatureRoutes_noTripsReturnsEmptyCollection() {
         when(tripRepo.findAll()).thenReturn(List.of());
-        when(tripRepo.getAllTripRoutes()).thenReturn(Set.of());
+        when(tripRepo.getAllTripRoutes()).thenReturn(List.of());
 
         final JsonNode result = tripService.getAllTripFeatureRoutes(null);
 
@@ -412,10 +450,12 @@ public class TripServiceTests {
     @Test
     void getAllTripFeatureRoutes_malformedRouteIsAnError() {
         final Trip trip = new Trip("Trip", user, location, LocalDate.of(2025, 1, 1));
+        ReflectionTestUtils.setField(trip, "id", 7L);
         when(tripRepo.findAll()).thenReturn(List.of(trip));
         final GeoJsonDistanceElevation route = mock(GeoJsonDistanceElevation.class);
+        when(route.getTripId()).thenReturn(7L);
         when(route.getGeojson()).thenReturn("invalid json");
-        when(tripRepo.getAllTripRoutes()).thenReturn(Set.of(route));
+        when(tripRepo.getAllTripRoutes()).thenReturn(List.of(route));
 
         assertThatThrownBy(() -> tripService.getAllTripFeatureRoutes(null))
                 .isInstanceOf(IllegalStateException.class);
