@@ -29,10 +29,6 @@ export default async function page({ searchParams }) {
     return <ErrorMessage message="Unable to load trip routes. Please try again shortly." />;
   }
 
-  if (!tripRoutes.features?.length) {
-    return <p className="error-msg">No trip routes to show yet.</p>;
-  }
-
   return (
     <div className="w-full">
       <form method="GET" action="/map" className="flex items-center gap-2 px-4 py-3 bg-background border-b border-gray-200">
@@ -53,9 +49,16 @@ export default async function page({ searchParams }) {
         </span>
         <button type="submit" className="btn">Apply</button>
       </form>
-      <div className="mt-4">
-        <Map routeData={tripRoutes} />
-      </div>
+      {tripRoutes.features?.length ? (
+        <div className="mt-4">
+          <Map routeData={tripRoutes} fitRoute colorBy={seasonId ? "trip" : "season"} seasons={seasons} />
+        </div>
+      ) : (
+        // Keep the season picker above so a visitor can switch back.
+        <p className="px-4 py-8 text-center text-gray-600">
+          {seasonId ? "No trips with routes in this season yet." : "No trip routes to show yet."}
+        </p>
+      )}
     </div>
   );
 }
