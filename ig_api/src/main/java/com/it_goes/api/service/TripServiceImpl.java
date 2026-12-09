@@ -271,6 +271,9 @@ public class TripServiceImpl implements TripService{
      * {@inheritDoc}
      */
     @Override
+    // Loading a Trip reads its body, a Postgres large object, which only works inside a transaction.
+    // findAll() runs in one on its own; the custom findAllBySeasonId query doesn't.
+    @Transactional(readOnly = true)
     public JsonNode getAllTripFeatureRoutes(Long seasonId) {
         final List<Trip> trips = seasonId != null
                 ? tripRepo.findAllBySeasonId(seasonId)

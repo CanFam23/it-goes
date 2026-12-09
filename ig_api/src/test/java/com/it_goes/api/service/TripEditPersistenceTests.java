@@ -74,6 +74,9 @@ class TripEditPersistenceTests {
         });
 
         assertThat(service.getAllTripFeatureRoutes(null).path("features").toString()).contains("\"id\":" + id);
+        // The season filter loads trips through a custom query; their large-object body must still be readable.
+        Long seasonId = jdbc.queryForObject("select season_id from trip where id = ?", Long.class, id);
+        assertThat(service.getAllTripFeatureRoutes(seasonId).path("features").toString()).contains("\"id\":" + id);
 
         String rollbackPlace = "Rollback " + suffix;
         var invalidRoute = mapper.readTree("""
